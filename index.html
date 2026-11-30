@@ -110,51 +110,27 @@
             animation: cutinSlide 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        /* 全画面表示レイアウト：中央16:9パネルを最大化、右に30ブロック制限時間メーター */
+        /* 全画面表示レイアウト：制限時間メーターを削除し、スマホ・PCともに16:9パネルを画面いっぱいに最大化 */
         #fs-main-container {
             display: flex;
-            flex-direction: row;
-            align-items: stretch;
-            justify-content: space-between;
-            gap: 0.4rem;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            container-type: size;
         }
         #fs-canvas-wrapper {
-            flex: 1 1 auto;
-            min-width: 0;
+            width: 100%;
             height: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
         }
-        #fs-right-sidebar {
-            width: 56px;
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: stretch;
-        }
-        @media (min-width: 768px) {
-            #fs-main-container {
-                gap: 0.85rem;
-            }
-            #fs-right-sidebar {
-                width: 96px;
-            }
-        }
-        /* スマホ縦向き時のみ上下分割にフォールバック */
-        @media (max-width: 639px) and (orientation: portrait) {
-            #fs-main-container {
-                flex-direction: column;
-            }
-            #fs-right-sidebar {
-                width: 100%;
-                height: auto;
-            }
-            #fs-meter-blocks {
-                flex-direction: row !important;
-                height: 20px !important;
-                min-height: 20px !important;
-            }
+        #fs-canvas-container {
+            width: min(100cqw, calc(100cqh * 16 / 9));
+            height: min(100cqh, calc(100cqw * 9 / 16));
+            max-width: 100%;
+            max-height: 100%;
         }
 
         @keyframes confettiFall {
@@ -280,47 +256,53 @@
             <span id="fs-question-ticker" class="text-[11px] sm:text-sm font-black text-slate-800">問題文がここに表示されます</span>
         </div>
 
-        <!-- 全画面メインエリア（中央：16:9最大化パネル ／ 右：30ブロック制限時間メーター） -->
+        <!-- 全画面メインエリア：制限時間メーターを削除し、16:9解答パネルを最大化＋右上に制限時間タイマーを配置 -->
         <div id="fs-main-container" class="relative flex-1 min-h-0 w-full overflow-hidden">
-            <!-- 中央キャンバス本体 -->
             <div id="fs-canvas-wrapper" class="relative overflow-hidden">
-                <div id="fs-canvas-container" class="relative aspect-[16/9] max-w-full max-h-full w-auto h-full rounded-xl sm:rounded-2xl overflow-hidden border-[3px] sm:border-4 border-cyan-500 bg-[#1f48ff] shadow-xl flex items-center justify-center transition-colors duration-200">
+                <div id="fs-canvas-container" class="relative aspect-[16/9] rounded-xl sm:rounded-2xl overflow-hidden border-[3px] sm:border-4 border-cyan-500 bg-[#1f48ff] shadow-xl flex items-center justify-center transition-colors duration-200">
                     <canvas id="fs-live-canvas" class="relay-canvas w-full h-full block object-contain"></canvas>
 
-                    <div id="fs-spectating-badge" class="hidden absolute top-2 left-2 bg-white/95 text-blue-600 border-2 border-blue-400 text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full pointer-events-none flex items-center gap-1 shadow">
+                    <div id="fs-spectating-badge" class="hidden absolute top-2 left-2 bg-white/95 text-blue-600 border-2 border-blue-400 text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full pointer-events-none flex items-center gap-1 shadow z-20">
                         <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span> ライブ観戦中
                     </div>
 
+                    <!-- パネル内右上：制限時間タイマー -->
+                    <div id="fs-timer-box" class="absolute top-2 right-2 sm:top-3 sm:right-3 z-20 bg-white/95 backdrop-blur-sm border-2 border-blue-500 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl flex items-center justify-center gap-1 shadow-lg transition-colors duration-200 pointer-events-none">
+                        <i id="fs-timer-icon" class="fa-solid fa-stopwatch text-blue-500 text-xs sm:text-base"></i>
+                        <span id="fs-timer-val" class="font-led font-black text-lg sm:text-3xl text-blue-500 tabular-nums leading-none">--</span>
+                        <span class="text-[9px] sm:text-xs font-black text-slate-500">SEC</span>
+                    </div>
+
                     <!-- パネル内中央上部：解答者用ツールバー（全削除・解答完了・問題画像） -->
-                    <div id="fs-drawer-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1.5 sm:gap-2 bg-slate-900/75 backdrop-blur-sm px-3.5 py-1.5 rounded-full border border-white/40 shadow-xl">
-                        <button id="btn-fs-clear" class="px-2.5 py-1 sm:px-3 sm:py-1.5 bg-red-500 hover:bg-red-600 text-white font-black rounded-full text-[11px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                    <div id="fs-drawer-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1 sm:gap-2 bg-slate-900/75 backdrop-blur-sm px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/40 shadow-xl">
+                        <button id="btn-fs-clear" class="px-2 py-1 sm:px-3 sm:py-1.5 bg-red-500 hover:bg-red-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-solid fa-trash-can"></i><span>全削除</span>
                         </button>
-                        <button id="btn-fs-submit" class="px-3 py-1 sm:px-4 sm:py-1.5 bg-gradient-to-r from-orange-500 to-yellow-500 text-white font-black rounded-full text-[11px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                        <button id="btn-fs-submit" class="px-2.5 py-1 sm:px-4 sm:py-1.5 bg-gradient-to-r from-orange-500 to-yellow-500 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-solid fa-bell"></i><span>解答完了</span>
                         </button>
-                        <button id="btn-fs-view-image" class="relative px-2.5 py-1 sm:px-3 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[11px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                        <button id="btn-fs-view-image" class="relative px-2 py-1 sm:px-3 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-regular fa-image"></i><span>問題画像</span>
                             <span id="fs-image-new-badge" class="hidden absolute -top-1.5 -right-1 bg-red-500 text-white text-[8px] font-black px-1 rounded-full animate-bounce">NEW</span>
                         </button>
                     </div>
 
                     <!-- パネル内中央上部：司会者用ツールバー（正解・不正解・問題画像） -->
-                    <div id="fs-host-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1.5 sm:gap-2 bg-slate-900/75 backdrop-blur-sm px-3.5 py-1.5 rounded-full border border-white/40 shadow-xl">
-                        <button id="btn-fs-correct" class="px-3 py-1 sm:px-3.5 sm:py-1.5 bg-red-500 hover:bg-red-600 text-white font-black rounded-full text-[11px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                    <div id="fs-host-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1 sm:gap-2 bg-slate-900/75 backdrop-blur-sm px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/40 shadow-xl">
+                        <button id="btn-fs-correct" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-red-500 hover:bg-red-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <span>⭕</span><span>正解</span>
                         </button>
-                        <button id="btn-fs-wrong" class="px-3 py-1 sm:px-3.5 sm:py-1.5 bg-blue-500 hover:bg-blue-600 text-white font-black rounded-full text-[11px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                        <button id="btn-fs-wrong" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-blue-500 hover:bg-blue-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <span>❌</span><span>不正解</span>
                         </button>
-                        <button id="btn-fs-host-view-image" class="px-2.5 py-1 sm:px-3 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[11px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                        <button id="btn-fs-host-view-image" class="px-2 py-1 sm:px-3 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-regular fa-image"></i><span>問題画像</span>
                         </button>
                     </div>
 
                     <!-- パネル内中央上部：観覧者・待機者用問題画像ボタン -->
-                    <div id="fs-viewer-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1.5 bg-slate-900/75 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/40 shadow-xl">
-                        <button id="btn-fs-spec-view-image" class="relative px-3 py-1 sm:px-3.5 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[11px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                    <div id="fs-viewer-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1.5 bg-slate-900/75 backdrop-blur-sm px-3 py-1 sm:py-1.5 rounded-full border border-white/40 shadow-xl">
+                        <button id="btn-fs-spec-view-image" class="relative px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-regular fa-image"></i><span>問題画像</span>
                             <span id="fs-spec-image-new-badge" class="hidden absolute -top-1.5 -right-1 bg-red-500 text-white text-[8px] font-black px-1 rounded-full animate-bounce">NEW</span>
                         </button>
@@ -339,22 +321,6 @@
                             <div class="text-3xl sm:text-5xl mb-1">⏰💦</div>
                             <div class="text-red-500 font-black text-xl sm:text-4xl tracking-wider">GAME OVER</div>
                             <p class="text-xs sm:text-sm font-extrabold text-slate-600 mt-1">制限時間終了！</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 右サイドバー：30ブロック構成の縦長制限時間メーター -->
-            <div id="fs-right-sidebar" class="min-h-0">
-                <div id="fs-time-meter-wrapper" class="flex-1 h-full min-h-0 flex flex-col justify-stretch">
-                    <div class="w-full h-full flex flex-col">
-                        <!-- 上から下へ 青→緑→黄→オレンジ→赤 の30個ブロック -->
-                        <div id="fs-meter-blocks" class="flex-1 min-h-0 w-full flex flex-col gap-[1px] sm:gap-[2px] p-1 bg-slate-900/90 border-2 border-b-0 border-slate-700 rounded-t-xl sm:rounded-t-2xl shadow-inner"></div>
-                        <!-- ブロックの真下にくっつく制限時間表示 -->
-                        <div id="fs-timer-box" class="bg-white border-2 border-blue-500 px-1 py-1 sm:px-1.5 sm:py-1.5 rounded-b-xl sm:rounded-b-2xl rounded-t-none flex items-center justify-center gap-0.5 shadow-md transition-colors duration-200 shrink-0">
-                            <i id="fs-timer-icon" class="fa-solid fa-stopwatch text-blue-500 text-[9px] sm:text-xs"></i>
-                            <span id="fs-timer-val" class="font-led font-black text-sm sm:text-xl text-blue-500 tabular-nums leading-none">--</span>
-                            <span class="text-[7px] sm:text-[9px] font-black text-slate-500">SEC</span>
                         </div>
                     </div>
                 </div>
@@ -591,7 +557,7 @@
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <div>
                                 <label class="block font-black text-green-600 mb-1">クリアノルマ (問)</label>
-                                <input type="number" id="cfg-target-count" value="6" min="1" max="15"
+                                <input type="number" id="cfg-target-count" value="6" min="1" max="50"
                                     class="w-full px-2 py-1.5 rounded-lg bg-green-50 border-2 border-green-400 text-green-700 font-black text-sm text-center">
                             </div>
                             <div>
@@ -738,6 +704,13 @@
 
                         <div id="canvas-readonly-badge" class="hidden absolute top-2.5 left-2.5 bg-white/95 text-blue-600 border-2 border-blue-400 text-xs font-black px-3 py-1 rounded-full pointer-events-none flex items-center gap-1.5 shadow">
                             <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span> ライブ中継中
+                        </div>
+
+                        <!-- パネル内右上：制限時間タイマー（通常表示用） -->
+                        <div id="panel-timer-box" class="absolute top-2.5 right-2.5 z-20 bg-white/95 backdrop-blur-sm border-2 border-blue-500 px-2.5 py-1 rounded-xl flex items-center gap-1 shadow-md transition-colors duration-200 pointer-events-none">
+                            <i id="panel-timer-icon" class="fa-solid fa-stopwatch text-blue-500 text-xs"></i>
+                            <span id="panel-timer-val" class="font-led font-black text-lg sm:text-xl text-blue-500 tabular-nums leading-none">--</span>
+                            <span class="text-[9px] font-black text-slate-500">SEC</span>
                         </div>
 
                         <div id="submitted-waiting-overlay" class="hidden absolute inset-0 bg-slate-900/35 backdrop-blur-[1px] flex flex-col items-center justify-end p-3 pb-5 text-center pointer-events-none">
@@ -3194,6 +3167,17 @@
 
         let isJudgingCorrectLock = false;
 
+        function createCompressedRedSnapshot() {
+            const thumbCanvas = document.createElement('canvas');
+            thumbCanvas.width = 320;
+            thumbCanvas.height = 180;
+            const tCtx = thumbCanvas.getContext('2d');
+            tCtx.fillStyle = BOARD_CORRECT_RED_COLOR;
+            tCtx.fillRect(0, 0, thumbCanvas.width, thumbCanvas.height);
+            tCtx.drawImage(liveCanvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+            return thumbCanvas.toDataURL('image/jpeg', 0.65);
+        }
+
         async function handleJudgeCorrect() {
             if (isJudgingCorrectLock) return;
             if (!currentRoomId || !roomState || roomState.status !== 'playing' || roomState.panelHighlightRed) return;
@@ -3202,32 +3186,42 @@
 
             isJudgingCorrectLock = true;
             try {
-                const activeUid = activeOrder[roomState.turnIndex % activeOrder.length];
+                const currentTurnIdx = Number(roomState.turnIndex) || 0;
+                const activeUid = activeOrder[currentTurnIdx % activeOrder.length];
                 const activePlayer = roomState.participants?.[activeUid];
 
                 setPanelBackgroundRedState(true);
-                const redSnapshotDataUrl = liveCanvas.toDataURL('image/jpeg', 0.65);
+                const redSnapshotDataUrl = createCompressedRedSnapshot();
+
+                // Firestore 1MB制限対策：過去の大きな画像データがあれば軽量化しつつ追加（7人目以降も確実に進行）
+                const prevCleared = (roomState.clearedFlips || []).map((item, idx) => ({
+                    num: item.num || (idx + 1),
+                    uid: item.uid || '',
+                    name: item.name || '解答者',
+                    imageData: (item.imageData && item.imageData.length > 35000) ? redSnapshotDataUrl : (item.imageData || '')
+                }));
 
                 const nextCleared = [
-                    ...(roomState.clearedFlips || []),
+                    ...prevCleared,
                     {
-                        num: (roomState.clearedFlips || []).length + 1,
+                        num: prevCleared.length + 1,
                         uid: activeUid,
                         name: activePlayer?.name || '解答者',
                         imageData: redSnapshotDataUrl
                     }
                 ];
 
-                const target = roomState.targetCount || 5;
+                const target = Number(roomState.targetCount) || 5;
                 const isAllCleared = nextCleared.length >= target;
-                const nextTurnIdx = roomState.turnIndex + 1;
+                const nextTurnIdx = currentTurnIdx + 1;
+                const nextClearVersion = (Number(roomState.clearVersion) || 1) + 1;
                 const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
 
                 await updateDoc(roomRef, {
                     clearedFlips: nextCleared,
                     panelHighlightRed: true,
                     submittedFlag: false,
-                    correctCountEvent: (roomState.correctCountEvent || 0) + 1
+                    correctCountEvent: (Number(roomState.correctCountEvent) || 0) + 1
                 });
 
                 await new Promise(resolve => setTimeout(resolve, 1000));
@@ -3252,7 +3246,7 @@
                         submittedFlag: false,
                         panelHighlightRed: false,
                         participants: updatedParticipants,
-                        clearVersion: (roomState.clearVersion || 1) + 1
+                        clearVersion: nextClearVersion
                     };
 
                     const cTeamId = roomState.challengerTeamId || 'ALL';
@@ -3267,10 +3261,17 @@
                         turnIndex: nextTurnIdx,
                         submittedFlag: false,
                         panelHighlightRed: false,
-                        clearVersion: (roomState.clearVersion || 1) + 1
+                        clearVersion: nextClearVersion
                     });
                     triggerBotAutoDrawIfNeeded(nextTurnIdx, activeOrder, roomState.participants);
                 }
+            } catch (err) {
+                console.error("handleJudgeCorrect error:", err);
+                showToast("⚠️ 正解処理中にエラーが発生しました。もう一度お試しください。", "error");
+                try {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
+                    await updateDoc(roomRef, { panelHighlightRed: false });
+                } catch (e) {}
             } finally {
                 isJudgingCorrectLock = false;
             }
@@ -3350,57 +3351,16 @@
             return { textCls: 'text-blue-500', iconCls: 'text-blue-500', borderCls: 'border-blue-500', bgCls: 'bg-white' };
         }
 
-        const METER_BLOCK_COUNT = 30;
-
-        function getMeterBlockColor(idx) {
-            const ratio = idx / (METER_BLOCK_COUNT - 1);
-            const hue = Math.round(220 * (1 - ratio));
-            return `hsl(${hue}, 90%, 50%)`;
-        }
-
-        function initTimeMeterBlocksUI() {
-            const container = document.getElementById('fs-meter-blocks');
-            if (!container) return;
-            container.innerHTML = '';
-            for (let i = 0; i < METER_BLOCK_COUNT; i++) {
-                const col = getMeterBlockColor(i);
-                const block = document.createElement('div');
-                block.className = 'fs-meter-block flex-1 rounded-[2px] transition-all duration-150';
-                block.dataset.blockIdx = String(i);
-                block.style.backgroundColor = col;
-                block.style.boxShadow = `0 0 6px ${col}`;
-                container.appendChild(block);
-            }
-        }
-        initTimeMeterBlocksUI();
-
-        function updateTimeMeterBlocks(rem, totalLimit) {
-            const blocks = document.querySelectorAll('.fs-meter-block');
-            if (!blocks.length) return;
-            const limit = Math.max(1, totalLimit || 60);
-            const stepSec = limit / METER_BLOCK_COUNT;
-            const activeCount = rem <= 0 ? 0 : Math.min(METER_BLOCK_COUNT, Math.ceil(rem / stepSec));
-            const offCount = METER_BLOCK_COUNT - activeCount;
-
-            blocks.forEach((el, idx) => {
-                if (idx < offCount) {
-                    el.style.backgroundColor = '#1e293b';
-                    el.style.boxShadow = 'none';
-                    el.style.opacity = '0.35';
-                } else {
-                    const col = getMeterBlockColor(idx);
-                    el.style.backgroundColor = col;
-                    el.style.boxShadow = `0 0 6px ${col}`;
-                    el.style.opacity = '1';
-                }
-            });
-        }
-
         function applyTimerAppearance(rem, totalLimit) {
             const style = getTimerColorStyle(rem, totalLimit);
             const timerEl = document.getElementById('disp-timer');
             const iconEl = document.getElementById('countdown-icon');
             const boxEl = document.getElementById('countdown-box');
+
+            const panelTimerEl = document.getElementById('panel-timer-val');
+            const panelIconEl = document.getElementById('panel-timer-icon');
+            const panelBoxEl = document.getElementById('panel-timer-box');
+
             const fsTimerEl = document.getElementById('fs-timer-val');
             const fsIconEl = document.getElementById('fs-timer-icon');
             const fsBoxEl = document.getElementById('fs-timer-box');
@@ -3409,22 +3369,28 @@
             iconEl.className = `fa-solid fa-stopwatch ${style.iconCls} transition-colors duration-200`;
             boxEl.className = `flex items-center gap-2 ${style.bgCls} border-2 ${style.borderCls} px-3.5 py-1 rounded-xl shadow-sm transition-colors duration-200`;
 
-            fsTimerEl.className = `font-led font-black text-sm sm:text-xl ${style.textCls} tabular-nums leading-none transition-colors duration-200`;
-            fsIconEl.className = `fa-solid fa-stopwatch ${style.iconCls} text-[9px] sm:text-xs transition-colors duration-200`;
-            fsBoxEl.className = `${style.bgCls} border-2 ${style.borderCls} px-1 py-1 sm:px-1.5 sm:py-1.5 rounded-b-xl sm:rounded-b-2xl rounded-t-none flex items-center justify-center gap-0.5 shadow-md transition-colors duration-200 shrink-0`;
+            if (panelTimerEl && panelIconEl && panelBoxEl) {
+                panelTimerEl.className = `font-led font-black text-lg sm:text-xl ${style.textCls} tabular-nums leading-none transition-colors duration-200`;
+                panelIconEl.className = `fa-solid fa-stopwatch ${style.iconCls} text-xs transition-colors duration-200`;
+                panelBoxEl.className = `absolute top-2.5 right-2.5 z-20 ${style.bgCls}/95 backdrop-blur-sm border-2 ${style.borderCls} px-2.5 py-1 rounded-xl flex items-center gap-1 shadow-md transition-colors duration-200 pointer-events-none`;
+            }
 
-            updateTimeMeterBlocks(rem, totalLimit);
+            fsTimerEl.className = `font-led font-black text-lg sm:text-3xl ${style.textCls} tabular-nums leading-none transition-colors duration-200`;
+            fsIconEl.className = `fa-solid fa-stopwatch ${style.iconCls} text-xs sm:text-base transition-colors duration-200`;
+            fsBoxEl.className = `absolute top-2 right-2 sm:top-3 sm:right-3 z-20 ${style.bgCls}/95 backdrop-blur-sm border-2 ${style.borderCls} px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl flex items-center justify-center gap-1 shadow-lg transition-colors duration-200 pointer-events-none`;
         }
 
         async function updateCountdown() {
             if (!roomState) return;
             const timerEl = document.getElementById('disp-timer');
+            const panelTimerEl = document.getElementById('panel-timer-val');
             const fsTimerEl = document.getElementById('fs-timer-val');
             const totalLimit = roomState.timeLimit || 60;
 
             if (roomState.status === 'playing') {
                 const rem = Math.max(0, Math.ceil((roomState.endTime - Date.now()) / 1000));
                 timerEl.textContent = rem;
+                if (panelTimerEl) panelTimerEl.textContent = rem;
                 fsTimerEl.textContent = rem;
                 applyTimerAppearance(rem, totalLimit);
 
@@ -3445,8 +3411,10 @@
                 }
             } else {
                 const defVal = roomState.timeLimit || 60;
-                timerEl.textContent = roomState.timeLimit ? defVal : '--';
-                fsTimerEl.textContent = roomState.timeLimit ? defVal : '--';
+                const dispStr = roomState.timeLimit ? defVal : '--';
+                timerEl.textContent = dispStr;
+                if (panelTimerEl) panelTimerEl.textContent = dispStr;
+                fsTimerEl.textContent = dispStr;
                 applyTimerAppearance(defVal, totalLimit);
                 lastBeep = -1;
             }
