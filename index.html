@@ -6,10 +6,10 @@
     <!-- ホーム画面追加時のWebアプリ全画面表示設定（iOS / Android） -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="タイムクイズスタジアム">
+    <meta name="apple-mobile-web-app-title" content="タイムアタッククイズ">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#ffffff">
-    <title>タイムクイズスタジアム！〜虹色アーケード手書きリレークイズ〜</title>
+    <title>タイムアタッククイズ！〜虹色アーケード手書きリレークイズ〜</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: M PLUS Rounded 1c -->
@@ -110,7 +110,7 @@
             animation: cutinSlide 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        /* 全画面表示レイアウト：制限時間メーターを削除し、スマホ・PCともに16:9パネルを画面いっぱいに最大化 */
+        /* 全画面表示レイアウト：解答パネルそのものを16:9のまま最大化し、従来のUIを上部に配置 */
         #fs-main-container {
             display: flex;
             align-items: center;
@@ -188,6 +188,24 @@
         </div>
     </div>
 
+    <!-- ==================== 正解済み解答パネル一覧の全画面モーダル ==================== -->
+    <div id="fs-cleared-list-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[112] hidden flex-col items-center justify-between p-3 sm:p-6 select-none">
+        <div class="w-full max-w-6xl flex items-center justify-between gap-2 bg-white/10 border border-white/20 rounded-2xl px-4 py-3 text-white shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="bg-green-500 text-white text-xs font-black px-2.5 py-1 rounded-lg">
+                    <i class="fa-solid fa-layer-group mr-1"></i>CLEARED PANELS
+                </span>
+                <h3 class="font-black text-base sm:text-xl">正解済み解答パネル一覧</h3>
+            </div>
+            <button id="btn-close-fs-cleared-modal" class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-black rounded-xl text-xs sm:text-sm game-btn shadow">
+                <i class="fa-solid fa-xmark mr-1"></i>閉じる
+            </button>
+        </div>
+        <div class="flex-1 w-full max-w-6xl my-4 overflow-y-auto pr-1">
+            <div id="fs-cleared-flips-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+        </div>
+    </div>
+
     <!-- ==================== 問題スライドショー全画面モーダル（最大化表示対応） ==================== -->
     <div id="slideshow-viewer-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[110] hidden flex-col items-center justify-between p-3 sm:p-6 select-none">
         <div class="w-full max-w-6xl flex items-center justify-between gap-2 bg-white/10 border border-white/20 rounded-2xl px-4 py-2 text-white shrink-0">
@@ -256,7 +274,7 @@
             <span id="fs-question-ticker" class="text-[11px] sm:text-sm font-black text-slate-800">問題文がここに表示されます</span>
         </div>
 
-        <!-- 全画面メインエリア：制限時間メーターを削除し、16:9解答パネルを最大化＋右上に制限時間タイマーを配置 -->
+        <!-- 全画面メインエリア：16:9解答パネルを最大化＋右上に制限時間タイマーを配置、従来のUIを上部に配置 -->
         <div id="fs-main-container" class="relative flex-1 min-h-0 w-full overflow-hidden">
             <div id="fs-canvas-wrapper" class="relative overflow-hidden">
                 <div id="fs-canvas-container" class="relative aspect-[16/9] rounded-xl sm:rounded-2xl overflow-hidden border-[3px] sm:border-4 border-cyan-500 bg-[#1f48ff] shadow-xl flex items-center justify-center transition-colors duration-200">
@@ -273,7 +291,7 @@
                         <span class="text-[9px] sm:text-xs font-black text-slate-500">SEC</span>
                     </div>
 
-                    <!-- パネル内中央上部：解答者用ツールバー（全削除・解答完了・問題画像） -->
+                    <!-- パネル内中央上部：解答者用ツールバー（全削除・解答完了・問題画像・正解済み一覧） -->
                     <div id="fs-drawer-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1 sm:gap-2 bg-slate-900/75 backdrop-blur-sm px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/40 shadow-xl">
                         <button id="btn-fs-clear" class="px-2 py-1 sm:px-3 sm:py-1.5 bg-red-500 hover:bg-red-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-solid fa-trash-can"></i><span>全削除</span>
@@ -285,9 +303,12 @@
                             <i class="fa-regular fa-image"></i><span>問題画像</span>
                             <span id="fs-image-new-badge" class="hidden absolute -top-1.5 -right-1 bg-red-500 text-white text-[8px] font-black px-1 rounded-full animate-bounce">NEW</span>
                         </button>
+                        <button id="btn-fs-open-cleared-list" class="px-2 py-1 sm:px-3 sm:py-1.5 bg-green-500 hover:bg-green-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                            <i class="fa-solid fa-layer-group"></i><span>正解済み一覧</span>
+                        </button>
                     </div>
 
-                    <!-- パネル内中央上部：司会者用ツールバー（正解・不正解・問題画像） -->
+                    <!-- パネル内中央上部：司会者用ツールバー（正解・不正解・問題画像・正解済み一覧） -->
                     <div id="fs-host-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1 sm:gap-2 bg-slate-900/75 backdrop-blur-sm px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/40 shadow-xl">
                         <button id="btn-fs-correct" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-red-500 hover:bg-red-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <span>⭕</span><span>正解</span>
@@ -298,13 +319,19 @@
                         <button id="btn-fs-host-view-image" class="px-2 py-1 sm:px-3 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-regular fa-image"></i><span>問題画像</span>
                         </button>
+                        <button id="btn-fs-host-open-cleared-list" class="px-2 py-1 sm:px-3 sm:py-1.5 bg-green-500 hover:bg-green-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                            <i class="fa-solid fa-layer-group"></i><span>正解済み一覧</span>
+                        </button>
                     </div>
 
-                    <!-- パネル内中央上部：観覧者・待機者用問題画像ボタン -->
+                    <!-- パネル内中央上部：観覧者・待機者用ツールバー（問題画像・正解済み一覧） -->
                     <div id="fs-viewer-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1.5 bg-slate-900/75 backdrop-blur-sm px-3 py-1 sm:py-1.5 rounded-full border border-white/40 shadow-xl">
                         <button id="btn-fs-spec-view-image" class="relative px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-regular fa-image"></i><span>問題画像</span>
                             <span id="fs-spec-image-new-badge" class="hidden absolute -top-1.5 -right-1 bg-red-500 text-white text-[8px] font-black px-1 rounded-full animate-bounce">NEW</span>
+                        </button>
+                        <button id="btn-fs-spec-open-cleared-list" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-green-500 hover:bg-green-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                            <i class="fa-solid fa-layer-group"></i><span>正解済み一覧</span>
                         </button>
                     </div>
 
@@ -335,7 +362,7 @@
                 <i class="fa-solid fa-gamepad"></i> QUIZ STADIUM
             </div>
             <h1 class="text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-green-500 to-purple-600 tracking-tight">
-                タイムクイズスタジアム
+                タイムアタッククイズ
             </h1>
             <p class="text-slate-600 text-xs sm:text-sm mt-1.5 font-extrabold">
                 制限時間内に全問正解せよ
@@ -409,7 +436,7 @@
                 </button>
                 <div class="hidden xl:flex items-center gap-1.5 pr-2 border-r-2 border-slate-200">
                     <i class="fa-solid fa-trophy text-yellow-500"></i>
-                    <span class="font-black text-sm text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-green-500 to-purple-600">タイムクイズスタジアム</span>
+                    <span class="font-black text-sm text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-green-500 to-purple-600">タイムアタッククイズ</span>
                 </div>
                 <div id="btn-copy-id" class="bg-blue-50 border-2 border-blue-400 px-3 py-1 rounded-xl flex items-center gap-2 cursor-pointer hover:bg-blue-100 transition" title="ルームIDをコピー">
                     <span class="text-[11px] font-black text-blue-600">ID</span>
@@ -749,16 +776,8 @@
                     </div>
                 </div>
 
-                <!-- 【3】正解済み解答パネル一覧ギャラリー -->
-                <div class="white-arcade-card rounded-2xl p-4 border-2 border-green-400">
-                    <div class="flex items-center justify-between mb-3 pb-2 border-b-2 border-slate-100">
-                        <h3 class="font-black text-green-600 text-sm sm:text-base flex items-center gap-2">
-                            <i class="fa-solid fa-layer-group"></i> 正解済み解答パネル一覧
-                        </h3>
-                        <span class="text-xs font-bold text-slate-500">重複解答に注意！</span>
-                    </div>
-                    <div id="cleared-flips-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
-                </div>
+                <!-- 【3】正解済み解答パネル一覧ギャラリー（通常表示時は非表示、全画面表示でのみ閲覧可能） -->
+                <div id="cleared-flips-section" class="hidden"></div>
 
             </div>
 
@@ -3040,6 +3059,26 @@
             document.getElementById('image-viewer-modal').classList.remove('flex');
         });
 
+        // 正解済み解答パネル一覧の全画面モーダル開閉
+        function openClearedListModal() {
+            if (!roomState) return;
+            renderFsClearedFlips(roomState);
+            const modal = document.getElementById('fs-cleared-list-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeClearedListModal() {
+            const modal = document.getElementById('fs-cleared-list-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('btn-fs-open-cleared-list').addEventListener('click', openClearedListModal);
+        document.getElementById('btn-fs-host-open-cleared-list').addEventListener('click', openClearedListModal);
+        document.getElementById('btn-fs-spec-open-cleared-list').addEventListener('click', openClearedListModal);
+        document.getElementById('btn-close-fs-cleared-modal').addEventListener('click', closeClearedListModal);
+
         let botCounter = 1;
         document.getElementById('btn-add-bot').addEventListener('click', async () => {
             if (!currentRoomId || !roomState) return;
@@ -3193,7 +3232,6 @@
                 setPanelBackgroundRedState(true);
                 const redSnapshotDataUrl = createCompressedRedSnapshot();
 
-                // Firestore 1MB制限対策：過去の大きな画像データがあれば軽量化しつつ追加（7人目以降も確実に進行）
                 const prevCleared = (roomState.clearedFlips || []).map((item, idx) => ({
                     num: item.num || (idx + 1),
                     uid: item.uid || '',
@@ -3683,7 +3721,11 @@
         // 11. 正解済み解答パネル＆サイドリスト描画
         // ==========================================
         function renderClearedFlips(data) {
-            const grid = document.getElementById('cleared-flips-grid');
+            // 通常表示時（下部）の正解済みパネル一覧の表示を削除（非表示化）
+        }
+
+        function renderFsClearedFlips(data) {
+            const grid = document.getElementById('fs-cleared-flips-grid');
             const target = data.targetCount || 5;
             const cleared = data.clearedFlips || [];
             grid.innerHTML = '';
@@ -3692,21 +3734,21 @@
                 const item = cleared[i];
                 const slot = document.createElement('div');
                 if (item) {
-                    slot.className = 'bg-red-50 border-2 border-red-500 rounded-xl p-1.5 flex flex-col shadow-sm animate-pop';
+                    slot.className = 'bg-red-50 border-2 border-red-500 rounded-xl p-2 flex flex-col shadow-sm animate-pop';
                     slot.innerHTML = `
-                        <div class="flex items-center justify-between text-[10px] font-black mb-1 px-0.5">
+                        <div class="flex items-center justify-between text-xs font-black mb-1 px-0.5">
                             <span class="bg-red-500 text-white px-1.5 rounded">⭕ ${i + 1}</span>
-                            <span class="text-red-700 truncate max-w-[85px]">${escapeHtml(item.name)}</span>
+                            <span class="text-red-700 truncate max-w-[120px]">${escapeHtml(item.name)}</span>
                         </div>
                         <div class="aspect-[16/9] rounded-lg overflow-hidden bg-[#ef4444] border border-red-300">
                             <img src="${item.imageData}" alt="正解${i + 1}" class="w-full h-full object-contain">
                         </div>
                     `;
                 } else {
-                    slot.className = 'bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl p-2 flex flex-col items-center justify-center aspect-[16/11] text-slate-400';
+                    slot.className = 'bg-slate-900/60 border-2 border-dashed border-white/30 rounded-xl p-3 flex flex-col items-center justify-center aspect-[16/11] text-white/50';
                     slot.innerHTML = `
-                        <span class="text-xs font-black">PANEL ${i + 1}</span>
-                        <span class="text-[10px]">未クリア</span>
+                        <span class="text-sm font-black">PANEL ${i + 1}</span>
+                        <span class="text-xs">未クリア</span>
                     `;
                 }
                 grid.appendChild(slot);
