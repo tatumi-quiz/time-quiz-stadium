@@ -65,13 +65,13 @@
         .game-btn {
             position: relative;
             transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
-            box-shadow: 0 4px 0 rgba(30, 41, 59, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+            box-shadow: 0 3px 0 rgba(30, 41, 59, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
         }
         .game-btn:hover:not(:disabled) {
             filter: brightness(1.05);
         }
         .game-btn:active:not(:disabled) {
-            transform: translateY(3px);
+            transform: translateY(2px);
             box-shadow: 0 1px 0 rgba(30, 41, 59, 0.25);
         }
         .game-btn:disabled {
@@ -110,7 +110,7 @@
             animation: cutinSlide 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        /* 全画面表示レイアウト：解答パネルそのものを16:9のまま最大化し、従来のUIを上部に配置 */
+        /* 全画面表示レイアウト：スマホ・PCともに16:9比率のまま画面の隅まで最大限に広げる */
         #fs-main-container {
             display: flex;
             align-items: center;
@@ -155,7 +155,7 @@
     <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none w-11/12 max-w-md"></div>
 
     <!-- ゲームカットイン演出オーバーレイ（画面下部に表示） -->
-    <div id="cutin-layer" class="fixed inset-x-0 bottom-4 sm:bottom-8 pointer-events-none z-[115] flex items-end justify-center px-3"></div>
+    <div id="cutin-layer" class="fixed inset-x-0 bottom-3 sm:bottom-6 pointer-events-none z-[115] flex items-end justify-center px-3"></div>
 
     <!-- カスタム確認モーダル -->
     <div id="confirm-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[120] hidden items-center justify-center p-4">
@@ -237,107 +237,107 @@
     </div>
 
     <!-- ==================== 手書きパネル全画面表示オーバーレイ ==================== -->
-    <div id="fullscreen-board-modal" class="fixed inset-0 h-[100dvh] bg-white z-[70] hidden flex-col justify-between p-1 sm:p-2 select-none overflow-hidden">
-        <!-- 全画面トップHUD -->
-        <div id="fs-top-hud" class="rainbow-border-panel rounded-xl px-2 py-0.5 sm:px-3.5 sm:py-1 flex items-center justify-between gap-1.5 shrink-0">
-            <div class="flex items-center gap-1 sm:gap-2 min-w-0 flex-1">
-                <span id="fs-role-tag" class="bg-cyan-500 text-white text-[9px] sm:text-xs font-black px-1.5 py-0.5 sm:px-2.5 sm:py-0.5 rounded-md whitespace-nowrap shrink-0">
+    <div id="fullscreen-board-modal" class="fixed inset-0 h-[100dvh] bg-white z-[70] hidden flex-col justify-between p-0.5 sm:p-1 select-none overflow-hidden">
+        <!-- 1列にコンパクト化した全画面トップHUD（現在解答者 + 問題文 + クリアまであと〇問 + 通常表示ボタン） -->
+        <div id="fs-top-hud" class="rainbow-border-panel rounded-lg px-1.5 py-0.5 sm:px-2.5 sm:py-1 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 mb-0.5">
+            <!-- 左：現在解答者 -->
+            <div class="flex items-center gap-1 min-w-0 shrink-0 max-w-[34%] sm:max-w-[28%]">
+                <span id="fs-role-tag" class="bg-cyan-500 text-white text-[8px] sm:text-[10px] font-black px-1 py-0.5 sm:px-1.5 rounded whitespace-nowrap shrink-0">
                     解答中
                 </span>
-                <span id="fs-drawer-name" class="font-black text-slate-800 text-xs sm:text-lg truncate">
+                <span id="fs-drawer-name" class="font-black text-slate-800 text-[10px] sm:text-xs truncate">
                     プレイヤー名
                 </span>
             </div>
 
-            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-                <div class="bg-slate-50 border border-green-400 sm:border-2 px-1.5 py-0.5 sm:px-2.5 sm:py-0.5 rounded-lg flex items-center">
-                    <div class="text-left">
-                        <div id="fs-quota-text" class="text-[9px] sm:text-xs font-black text-green-600 leading-none whitespace-nowrap">
-                            あと 5 問！ (0/5)
+            <!-- 中央：問題文表示（1列内に統合） -->
+            <div class="flex-1 min-w-0 bg-blue-50/90 border border-blue-300 rounded px-1.5 py-0.5 flex items-center gap-1 overflow-hidden">
+                <span class="text-[8px] sm:text-[10px] font-black bg-blue-500 text-white px-1 rounded shrink-0">Q</span>
+                <span id="fs-question-ticker" class="text-[10px] sm:text-xs font-black text-slate-800 truncate">問題文がここに表示されます</span>
+            </div>
+
+            <!-- 右：クリアまであと〇問 & 通常表示ボタン -->
+            <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                <div class="bg-slate-50 border border-green-400 px-1.5 py-0.5 rounded flex items-center">
+                    <div>
+                        <div id="fs-quota-text" class="text-[8px] sm:text-[10px] font-black text-green-600 leading-none whitespace-nowrap">
+                            あと 5 問！(0/5)
                         </div>
-                        <div class="w-14 sm:w-24 h-1 bg-slate-200 rounded-full overflow-hidden mt-0.5">
+                        <div class="w-10 sm:w-16 h-0.5 bg-slate-200 rounded-full overflow-hidden mt-0.5">
                             <div id="fs-quota-bar" class="h-full rainbow-gradient-bar transition-all duration-300" style="width: 0%"></div>
                         </div>
                     </div>
                 </div>
 
-                <button id="btn-exit-fullscreen" class="px-1.5 py-1 sm:px-2.5 sm:py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-blue-400 sm:border-2 font-black rounded-lg text-[10px] sm:text-xs game-btn flex items-center gap-1 whitespace-nowrap">
+                <button id="btn-exit-fullscreen" class="px-1.5 py-0.5 sm:px-2 sm:py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-blue-400 font-black rounded text-[9px] sm:text-[11px] game-btn flex items-center gap-0.5 whitespace-nowrap">
                     <i class="fa-solid fa-compress text-blue-500"></i>
                     <span>通常表示</span>
                 </button>
             </div>
         </div>
 
-        <!-- 全画面問題文ティッカー -->
-        <div id="fs-question-bar" class="bg-blue-50 border border-blue-300 sm:border-2 rounded-lg px-2 py-0.5 my-0.5 text-center truncate shrink-0">
-            <span class="text-[9px] sm:text-[10px] font-black bg-blue-500 text-white px-1.5 py-0.2 rounded mr-1">Q</span>
-            <span id="fs-question-ticker" class="text-[11px] sm:text-sm font-black text-slate-800">問題文がここに表示されます</span>
-        </div>
-
-        <!-- 全画面メインエリア：16:9解答パネルを最大化＋右上に制限時間タイマーを配置、従来のUIを上部に配置 -->
+        <!-- 全画面メインエリア：16:9比率のまま画面隅まで解答パネルを配置 -->
         <div id="fs-main-container" class="relative flex-1 min-h-0 w-full overflow-hidden">
             <div id="fs-canvas-wrapper" class="relative overflow-hidden">
-                <div id="fs-canvas-container" class="relative aspect-[16/9] rounded-xl sm:rounded-2xl overflow-hidden border-[3px] sm:border-4 border-cyan-500 bg-[#1f48ff] shadow-xl flex items-center justify-center transition-colors duration-200">
+                <div id="fs-canvas-container" class="relative aspect-[16/9] rounded-lg sm:rounded-xl overflow-hidden border-2 sm:border-[3px] border-cyan-500 bg-[#1f48ff] shadow-xl flex items-center justify-center transition-colors duration-200">
                     <canvas id="fs-live-canvas" class="relay-canvas w-full h-full block object-contain"></canvas>
 
-                    <div id="fs-spectating-badge" class="hidden absolute top-2 left-2 bg-white/95 text-blue-600 border-2 border-blue-400 text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full pointer-events-none flex items-center gap-1 shadow z-20">
-                        <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span> ライブ観戦中
-                    </div>
-
-                    <!-- パネル内右上：制限時間タイマー -->
-                    <div id="fs-timer-box" class="absolute top-2 right-2 sm:top-3 sm:right-3 z-20 bg-white/95 backdrop-blur-sm border-2 border-blue-500 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl flex items-center justify-center gap-1 shadow-lg transition-colors duration-200 pointer-events-none">
-                        <i id="fs-timer-icon" class="fa-solid fa-stopwatch text-blue-500 text-xs sm:text-base"></i>
-                        <span id="fs-timer-val" class="font-led font-black text-lg sm:text-3xl text-blue-500 tabular-nums leading-none">--</span>
-                        <span class="text-[9px] sm:text-xs font-black text-slate-500">SEC</span>
-                    </div>
-
-                    <!-- パネル内中央上部：解答者用ツールバー（全削除・解答完了・問題画像・正解済み一覧） -->
-                    <div id="fs-drawer-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1 sm:gap-2 bg-slate-900/75 backdrop-blur-sm px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/40 shadow-xl">
-                        <button id="btn-fs-clear" class="px-2 py-1 sm:px-3 sm:py-1.5 bg-red-500 hover:bg-red-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
-                            <i class="fa-solid fa-trash-can"></i><span>全削除</span>
+                    <!-- パネル内左上：正解一覧ボタンだけを配置（四角形・一回りコンパクト） -->
+                    <div class="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 z-20 flex items-center gap-1.5">
+                        <button id="btn-fs-open-cleared-list" class="px-2 py-1 sm:px-2.5 sm:py-1 bg-green-500 hover:bg-green-600 text-white font-black rounded-md text-[9px] sm:text-[11px] game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                            <i class="fa-solid fa-layer-group"></i><span>正解一覧</span>
                         </button>
-                        <button id="btn-fs-submit" class="px-2.5 py-1 sm:px-4 sm:py-1.5 bg-gradient-to-r from-orange-500 to-yellow-500 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                        <div id="fs-spectating-badge" class="hidden bg-white/95 text-blue-600 border border-blue-400 text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md pointer-events-none flex items-center gap-1 shadow">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span> 観戦中
+                        </div>
+                    </div>
+
+                    <!-- パネル内右上：一回り小さくした残り制限時間表示 -->
+                    <div id="fs-timer-box" class="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-20 bg-white/95 backdrop-blur-sm border border-blue-500 sm:border-2 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-lg flex items-center justify-center gap-1 shadow-md transition-colors duration-200 pointer-events-none">
+                        <i id="fs-timer-icon" class="fa-solid fa-stopwatch text-blue-500 text-[10px] sm:text-xs"></i>
+                        <span id="fs-timer-val" class="font-led font-black text-sm sm:text-xl text-blue-500 tabular-nums leading-none">--</span>
+                        <span class="text-[8px] sm:text-[10px] font-black text-slate-500">SEC</span>
+                    </div>
+
+                    <!-- パネル内中央上部：解答者用ツールバー（四角ボタン：全削除・解答完了・問題画像） -->
+                    <div id="fs-drawer-toolbar" class="hidden absolute top-1.5 sm:top-2 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1 sm:gap-1.5 bg-slate-900/75 backdrop-blur-sm px-1.5 sm:px-2.5 py-1 rounded-lg border border-white/40 shadow-lg">
+                        <button id="btn-fs-clear" class="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-red-500 hover:bg-red-600 text-white font-black rounded-md text-[9px] sm:text-[11px] game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                            <i class="fa-solid fa-trash-can"></i><span>削除</span>
+                        </button>
+                        <button id="btn-fs-submit" class="px-2 py-0.5 sm:px-3 sm:py-1 bg-gradient-to-r from-orange-500 to-yellow-500 text-white font-black rounded-md text-[9px] sm:text-[11px] game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-solid fa-bell"></i><span>解答完了</span>
                         </button>
-                        <button id="btn-fs-view-image" class="relative px-2 py-1 sm:px-3 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                        <button id="btn-fs-view-image" class="relative px-2 py-0.5 sm:px-2.5 sm:py-1 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-md text-[9px] sm:text-[11px] game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-regular fa-image"></i><span>問題画像</span>
-                            <span id="fs-image-new-badge" class="hidden absolute -top-1.5 -right-1 bg-red-500 text-white text-[8px] font-black px-1 rounded-full animate-bounce">NEW</span>
-                        </button>
-                        <button id="btn-fs-open-cleared-list" class="px-2 py-1 sm:px-3 sm:py-1.5 bg-green-500 hover:bg-green-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
-                            <i class="fa-solid fa-layer-group"></i><span>正解済み一覧</span>
+                            <span id="fs-image-new-badge" class="hidden absolute -top-1.5 -right-1 bg-red-500 text-white text-[7px] font-black px-1 rounded-sm animate-bounce">NEW</span>
                         </button>
                     </div>
 
-                    <!-- パネル内中央上部：司会者用ツールバー（正解・不正解・問題画像・正解済み一覧） -->
-                    <div id="fs-host-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1 sm:gap-2 bg-slate-900/75 backdrop-blur-sm px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/40 shadow-xl">
-                        <button id="btn-fs-correct" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-red-500 hover:bg-red-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                    <!-- パネル内中央上部：司会者用ツールバー（四角ボタン：正解・不正解・問題画像） -->
+                    <div id="fs-host-toolbar" class="hidden absolute top-1.5 sm:top-2 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1 sm:gap-1.5 bg-slate-900/75 backdrop-blur-sm px-1.5 sm:px-2.5 py-1 rounded-lg border border-white/40 shadow-lg">
+                        <button id="btn-fs-correct" class="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-red-500 hover:bg-red-600 text-white font-black rounded-md text-[9px] sm:text-[11px] game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <span>⭕</span><span>正解</span>
                         </button>
-                        <button id="btn-fs-wrong" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-blue-500 hover:bg-blue-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                        <button id="btn-fs-wrong" class="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-blue-500 hover:bg-blue-600 text-white font-black rounded-md text-[9px] sm:text-[11px] game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <span>❌</span><span>不正解</span>
                         </button>
-                        <button id="btn-fs-host-view-image" class="px-2 py-1 sm:px-3 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                        <button id="btn-fs-host-view-image" class="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-md text-[9px] sm:text-[11px] game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-regular fa-image"></i><span>問題画像</span>
-                        </button>
-                        <button id="btn-fs-host-open-cleared-list" class="px-2 py-1 sm:px-3 sm:py-1.5 bg-green-500 hover:bg-green-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
-                            <i class="fa-solid fa-layer-group"></i><span>正解済み一覧</span>
                         </button>
                     </div>
 
-                    <!-- パネル内中央上部：観覧者・待機者用ツールバー（問題画像・正解済み一覧） -->
-                    <div id="fs-viewer-toolbar" class="hidden absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1.5 bg-slate-900/75 backdrop-blur-sm px-3 py-1 sm:py-1.5 rounded-full border border-white/40 shadow-xl">
-                        <button id="btn-fs-spec-view-image" class="relative px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
+                    <!-- パネル内中央上部：観覧者・待機者用ツールバー（四角ボタン：問題画像） -->
+                    <div id="fs-viewer-toolbar" class="hidden absolute top-1.5 sm:top-2 left-1/2 -translate-x-1/2 z-20 flex flex-row items-center gap-1 bg-slate-900/75 backdrop-blur-sm px-2 py-1 rounded-lg border border-white/40 shadow-lg">
+                        <button id="btn-fs-spec-view-image" class="relative px-2 py-0.5 sm:px-2.5 sm:py-1 bg-purple-500 hover:bg-purple-600 text-white font-black rounded-md text-[9px] sm:text-[11px] game-btn whitespace-nowrap flex items-center gap-1 shadow">
                             <i class="fa-regular fa-image"></i><span>問題画像</span>
-                            <span id="fs-spec-image-new-badge" class="hidden absolute -top-1.5 -right-1 bg-red-500 text-white text-[8px] font-black px-1 rounded-full animate-bounce">NEW</span>
-                        </button>
-                        <button id="btn-fs-spec-open-cleared-list" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-green-500 hover:bg-green-600 text-white font-black rounded-full text-[10px] sm:text-xs game-btn whitespace-nowrap flex items-center gap-1 shadow">
-                            <i class="fa-solid fa-layer-group"></i><span>正解済み一覧</span>
+                            <span id="fs-spec-image-new-badge" class="hidden absolute -top-1.5 -right-1 bg-red-500 text-white text-[7px] font-black px-1 rounded-sm animate-bounce">NEW</span>
                         </button>
                     </div>
 
-                    <div id="fs-submitted-overlay" class="hidden absolute inset-0 bg-slate-900/35 backdrop-blur-[1px] flex flex-col items-center justify-center p-2 text-center z-10 pointer-events-none">
-                        <div class="bg-white/95 border-2 sm:border-4 border-orange-400 px-4 py-1.5 rounded-xl shadow-2xl animate-pop pointer-events-auto">
-                            <div class="text-orange-500 font-black text-xs sm:text-base">
+                    <!-- 解答完了ボタン押下時オーバーレイ：画面下部に配置 -->
+                    <div id="fs-submitted-overlay" class="hidden absolute inset-0 bg-slate-900/30 backdrop-blur-[1px] flex flex-col items-center justify-end pb-2 sm:pb-4 px-2 text-center z-10 pointer-events-none">
+                        <div class="bg-white/95 border-2 sm:border-4 border-orange-400 px-3.5 py-1 sm:px-5 sm:py-1.5 rounded-xl shadow-2xl animate-pop pointer-events-auto">
+                            <div class="text-orange-500 font-black text-xs sm:text-sm">
                                 <i class="fa-solid fa-gavel fa-bounce mr-1"></i>解答完了！司会者判定中...
                             </div>
                         </div>
@@ -861,9 +861,9 @@
                             <h3 class="font-black text-blue-600 text-sm flex items-center gap-1.5">
                                 <i class="fa-solid fa-arrow-down-1-9"></i> 出場メンバー順 (<span id="count-answerers">0</span>人)
                             </h3>
-                            <span class="text-[10px] font-extrabold text-slate-400">1番手から順に交代</span>
+                            <span id="order-header-hint" class="text-[10px] font-extrabold text-slate-400">1番手から順に交代</span>
                         </div>
-                        <ul id="relay-order-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></ul>
+                        <ul id="relay-order-list" class="space-y-1.5 max-h-72 overflow-y-auto pr-1"></ul>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2 pt-2 border-t-2 border-slate-100">
@@ -1770,7 +1770,7 @@
         function triggerCutin(text, colorClass) {
             const layer = document.getElementById('cutin-layer');
             layer.innerHTML = `
-                <div class="px-6 py-2.5 sm:px-8 sm:py-3 rounded-2xl border-4 ${colorClass} font-black text-2xl sm:text-4xl tracking-wider shadow-2xl animate-cutin">
+                <div class="px-5 py-2 sm:px-7 sm:py-2.5 rounded-2xl border-4 ${colorClass} font-black text-xl sm:text-3xl tracking-wider shadow-2xl animate-cutin">
                     ${escapeHtml(text)}
                 </div>
             `;
@@ -2206,7 +2206,7 @@
             document.getElementById('disp-progress-bar').style.width = `${pct}%`;
 
             document.getElementById('fs-quota-text').textContent =
-                remainingQuota > 0 ? `あと ${remainingQuota} 問！ (${clearedCount}/${target})` : `STAGE CLEAR! (${clearedCount}/${target})`;
+                remainingQuota > 0 ? `あと ${remainingQuota} 問！(${clearedCount}/${target})` : `CLEAR!(${clearedCount}/${target})`;
             document.getElementById('fs-quota-bar').style.width = `${pct}%`;
 
             const images = data.problemImages || [];
@@ -2296,27 +2296,27 @@
             if (data.status === 'playing' && activePlayer) {
                 const turnNum = (data.turnIndex % activeOrder.length) + 1;
                 drawerNameEl.textContent = `${turnNum}番手：${activePlayer.name} さん`;
-                fsDrawerName.textContent = `${turnNum}番手：${activePlayer.name} さん`;
+                fsDrawerName.textContent = `${turnNum}番手：${activePlayer.name}`;
 
                 if (isMyTurn) {
                     turnBadgeEl.textContent = '✍️ あなたのターン！手書きで解答してください';
                     turnBadgeEl.className = 'hidden sm:inline-block text-xs font-black text-white bg-red-500 px-3 py-1 rounded-full animate-bounce';
-                    fsRoleTag.textContent = '✍️ あなたのターン！';
-                    fsRoleTag.className = 'bg-red-500 text-white text-[9px] sm:text-xs font-black px-1.5 py-0.5 sm:px-2.5 sm:py-0.5 rounded-md whitespace-nowrap animate-pulse';
+                    fsRoleTag.textContent = '✍️ あなたのターン';
+                    fsRoleTag.className = 'bg-red-500 text-white text-[8px] sm:text-[10px] font-black px-1 py-0.5 sm:px-1.5 rounded whitespace-nowrap animate-pulse shrink-0';
                 } else {
                     turnBadgeEl.textContent = activePlayer.isBot ? '🤖 ダミーが自動記入中...' : '👀 解答者が記入中...';
                     turnBadgeEl.className = 'hidden sm:inline-block text-xs font-black text-blue-600 bg-white border-2 border-blue-400 px-3 py-1 rounded-full';
                     fsRoleTag.textContent = '👀 解答中';
-                    fsRoleTag.className = 'bg-cyan-500 text-white text-[9px] sm:text-xs font-black px-1.5 py-0.5 sm:px-2.5 sm:py-0.5 rounded-md whitespace-nowrap';
+                    fsRoleTag.className = 'bg-cyan-500 text-white text-[8px] sm:text-[10px] font-black px-1 py-0.5 sm:px-1.5 rounded whitespace-nowrap shrink-0';
                 }
             } else {
-                const firstName = activeOrder.length > 0 ? (data.participants?.[activeOrder[0]]?.name || '---') : '出場解答者未選択';
+                const firstName = activeOrder.length > 0 ? (data.participants?.[activeOrder[0]]?.name || '---') : '未選択';
                 drawerNameEl.textContent = activeOrder.length > 0 ? `1番手：${firstName}` : '出場解答者未選択';
-                fsDrawerName.textContent = drawerNameEl.textContent;
+                fsDrawerName.textContent = activeOrder.length > 0 ? `1番手：${firstName}` : '未選択';
                 turnBadgeEl.textContent = data.status === 'waiting' ? '開始待機中' : 'ラウンド終了';
                 turnBadgeEl.className = 'hidden sm:inline-block text-xs font-extrabold text-slate-600 bg-white border border-slate-300 px-3 py-1 rounded-full';
                 fsRoleTag.textContent = '待機中';
-                fsRoleTag.className = 'bg-slate-200 text-slate-700 text-[9px] sm:text-xs font-black px-1.5 py-0.5 sm:px-2.5 sm:py-0.5 rounded-md whitespace-nowrap';
+                fsRoleTag.className = 'bg-slate-200 text-slate-700 text-[8px] sm:text-[10px] font-black px-1 py-0.5 sm:px-1.5 rounded whitespace-nowrap shrink-0';
             }
 
             const canDraw = isMyTurn && !data.submittedFlag && !data.panelHighlightRed;
@@ -3075,8 +3075,6 @@
         }
 
         document.getElementById('btn-fs-open-cleared-list').addEventListener('click', openClearedListModal);
-        document.getElementById('btn-fs-host-open-cleared-list').addEventListener('click', openClearedListModal);
-        document.getElementById('btn-fs-spec-open-cleared-list').addEventListener('click', openClearedListModal);
         document.getElementById('btn-close-fs-cleared-modal').addEventListener('click', closeClearedListModal);
 
         let botCounter = 1;
@@ -3413,9 +3411,9 @@
                 panelBoxEl.className = `absolute top-2.5 right-2.5 z-20 ${style.bgCls}/95 backdrop-blur-sm border-2 ${style.borderCls} px-2.5 py-1 rounded-xl flex items-center gap-1 shadow-md transition-colors duration-200 pointer-events-none`;
             }
 
-            fsTimerEl.className = `font-led font-black text-lg sm:text-3xl ${style.textCls} tabular-nums leading-none transition-colors duration-200`;
-            fsIconEl.className = `fa-solid fa-stopwatch ${style.iconCls} text-xs sm:text-base transition-colors duration-200`;
-            fsBoxEl.className = `absolute top-2 right-2 sm:top-3 sm:right-3 z-20 ${style.bgCls}/95 backdrop-blur-sm border-2 ${style.borderCls} px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl flex items-center justify-center gap-1 shadow-lg transition-colors duration-200 pointer-events-none`;
+            fsTimerEl.className = `font-led font-black text-sm sm:text-xl ${style.textCls} tabular-nums leading-none transition-colors duration-200`;
+            fsIconEl.className = `fa-solid fa-stopwatch ${style.iconCls} text-[10px] sm:text-xs transition-colors duration-200`;
+            fsBoxEl.className = `absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-20 ${style.bgCls}/95 backdrop-blur-sm border ${style.borderCls} sm:border-2 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-lg flex items-center justify-center gap-1 shadow-md transition-colors duration-200 pointer-events-none`;
         }
 
         async function updateCountdown() {
@@ -3718,10 +3716,10 @@
         document.getElementById('btn-exit-fullscreen').addEventListener('click', closeFullscreenBoard);
 
         // ==========================================
-        // 11. 正解済み解答パネル＆サイドリスト描画
+        // 11. 正解済み解答パネル＆サイドリスト描画（司会者による解答順変更対応）
         // ==========================================
         function renderClearedFlips(data) {
-            // 通常表示時（下部）の正解済みパネル一覧の表示を削除（非表示化）
+            // 通常表示時（下部）の正解済みパネル一覧は非表示
         }
 
         function renderFsClearedFlips(data) {
@@ -3755,12 +3753,56 @@
             }
         }
 
+        async function moveEffectiveAnswererOrder(uid, direction) {
+            if (!currentRoomId || !roomState) return;
+            const baseOrder = [...(roomState.answererOrder || [])];
+            const effectiveOrder = getEffectiveRelayOrder(roomState);
+            const effIdx = effectiveOrder.indexOf(uid);
+            if (effIdx === -1) return;
+
+            const targetEffIdx = effIdx + direction;
+            if (targetEffIdx < 0 || targetEffIdx >= effectiveOrder.length) return;
+
+            const swapUid = effectiveOrder[targetEffIdx];
+            const baseIdxA = baseOrder.indexOf(uid);
+            const baseIdxB = baseOrder.indexOf(swapUid);
+            if (baseIdxA === -1 || baseIdxB === -1) return;
+
+            [baseOrder[baseIdxA], baseOrder[baseIdxB]] = [baseOrder[baseIdxB], baseOrder[baseIdxA]];
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
+            await updateDoc(roomRef, { answererOrder: baseOrder });
+        }
+
+        async function setNextTurnToUser(uid) {
+            if (!currentRoomId || !roomState || roomState.status !== 'playing') return;
+            const effectiveOrder = getEffectiveRelayOrder(roomState);
+            const targetIdx = effectiveOrder.indexOf(uid);
+            if (targetIdx === -1) return;
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
+            await updateDoc(roomRef, {
+                turnIndex: targetIdx,
+                submittedFlag: false,
+                panelHighlightRed: false,
+                clearVersion: (roomState.clearVersion || 1) + 1
+            });
+            const targetName = roomState.participants?.[uid]?.name || '解答者';
+            showToast(`✍️ 現在の解答者を「${targetName}」さんに切り替えました！`, "info");
+            triggerBotAutoDrawIfNeeded(targetIdx, effectiveOrder, roomState.participants);
+        }
+
         function renderSideLists(data, effectiveOrder, activeUid) {
             const participants = data.participants || {};
             document.getElementById('count-answerers').textContent = effectiveOrder.length;
 
             const me = participants[currentUser.uid];
             const myRole = me?.role || 'spectator';
+
+            const hintEl = document.getElementById('order-header-hint');
+            if (hintEl) {
+                hintEl.textContent = myRole === 'host' ? '司会者：↑↓で順番変更可' : '1番手から順に交代';
+            }
 
             const orderUl = document.getElementById('relay-order-list');
             orderUl.innerHTML = '';
@@ -3777,6 +3819,23 @@
                     const teamBadge = pTeam
                         ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-black ${getColorDef(pTeam.colorKey).badge}">${escapeHtml(pTeam.name)}</span>`
                         : '';
+
+                    // 司会者による順番入替（↑・↓）＆今すぐ指名ボタン
+                    const hostOrderControls = myRole === 'host' ? `
+                        <div class="flex items-center gap-1 flex-shrink-0 ml-1">
+                            <button type="button" data-move-uid="${uid}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="order-move-btn w-6 h-6 bg-white hover:bg-blue-500 text-blue-600 hover:text-white border border-blue-300 rounded text-[10px] font-black flex items-center justify-center disabled:opacity-30" title="順番を1つ上へ">
+                                <i class="fa-solid fa-arrow-up"></i>
+                            </button>
+                            <button type="button" data-move-uid="${uid}" data-dir="1" ${idx === effectiveOrder.length - 1 ? 'disabled' : ''} class="order-move-btn w-6 h-6 bg-white hover:bg-blue-500 text-blue-600 hover:text-white border border-blue-300 rounded text-[10px] font-black flex items-center justify-center disabled:opacity-30" title="順番を1つ下へ">
+                                <i class="fa-solid fa-arrow-down"></i>
+                            </button>
+                            ${data.status === 'playing' && !isCurrent ? `
+                                <button type="button" data-focus-uid="${uid}" class="order-focus-btn px-1.5 h-6 bg-orange-500 hover:bg-orange-600 text-white rounded text-[9px] font-black whitespace-nowrap" title="今すぐこの人のターンにする">
+                                    指名
+                                </button>
+                            ` : ''}
+                        </div>
+                    ` : '';
 
                     const hostUserPtBtns = myRole === 'host' ? `
                         <div class="flex flex-wrap items-center gap-1 mt-1.5 pt-1 border-t border-slate-200/70">
@@ -3797,21 +3856,37 @@
 
                     li.innerHTML = `
                         <div class="flex items-center justify-between gap-1">
-                            <div class="flex items-center gap-1.5 truncate">
+                            <div class="flex items-center gap-1.5 min-w-0 truncate">
                                 <span class="w-5 h-5 rounded-full ${isCurrent ? 'bg-red-500 text-white' : 'bg-blue-500 text-white'} font-black text-[11px] flex items-center justify-center flex-shrink-0">
                                     ${idx + 1}
                                 </span>
                                 <span class="truncate">${escapeHtml(p.name)}</span>
-                                ${isMe ? '<span class="text-[9px] bg-yellow-400 text-slate-900 px-1 rounded font-black">自分</span>' : ''}
+                                ${isMe ? '<span class="text-[9px] bg-yellow-400 text-slate-900 px-1 rounded font-black shrink-0">自分</span>' : ''}
                                 ${teamBadge}
                             </div>
                             <div class="flex items-center gap-1 flex-shrink-0">
                                 <span class="font-led font-black text-orange-600">${p.score || 0}<span class="text-[9px]">pt</span></span>
+                                ${hostOrderControls}
                             </div>
                         </div>
                         ${hostUserPtBtns}
                     `;
                     orderUl.appendChild(li);
+                });
+
+                orderUl.querySelectorAll('.order-move-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const targetUid = btn.dataset.moveUid;
+                        const dir = parseInt(btn.dataset.dir, 10);
+                        moveEffectiveAnswererOrder(targetUid, dir);
+                    });
+                });
+
+                orderUl.querySelectorAll('.order-focus-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const targetUid = btn.dataset.focusUid;
+                        setNextTurnToUser(targetUid);
+                    });
                 });
 
                 orderUl.querySelectorAll('.user-pt-btn').forEach(btn => {
