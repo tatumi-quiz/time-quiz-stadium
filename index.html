@@ -3289,34 +3289,32 @@ async function handleJudgeCorrect() {
                 const nextTurnIdx = currentTurnIdx + 1;
                 const nextClearVersion = (Number(roomState.clearVersion) || 1) + 1;
 
-                // ==========================================
-                // ★ 途中点・ポイント加算ロジックの計算
-                // ==========================================
                 const updatedParticipants = { ...(roomState.participants || {}) };
+                const cTeamId = roomState.challengerTeamId || 'ALL';
 
-                // 途中点がONかつ、設定された人数（interval）の倍数で正解し、かつまだ全クリアではない場合
-                if (roomState.checkpointEnabled && roomState.checkpointInterval > 0 && nextCleared.length % roomState.checkpointInterval === 0 && !isAllCleared) {
+                // ==========================================
+                // ★ 途中点・ポイント加算ロジック
+                // ==========================================
+                if (roomState.checkpointEnabled && roomState.checkpointInterval > 0 && !isAllCleared) {
+                    const interval = roomState.checkpointInterval;
                     const cpPts = roomState.checkpointPoints || 0;
                     
-                    // 解答者の個人ポイントに加算
-                    activeOrder.forEach(uid => {
-                        if (updatedParticipants[uid]) {
-                            updatedParticipants[uid] = {
-                                ...updatedParticipants[uid],
-                                score: (updatedParticipants[uid].score || 0) + cpPts
-                            };
+                    // 設定された間隔の正解時に途中点を加算（※トースト通知UIは削除）
+                    if (nextCleared.length % interval === 0) {
+                        activeOrder.forEach(uid => {
+                            if (updatedParticipants[uid]) {
+                                updatedParticipants[uid] = {
+                                    ...updatedParticipants[uid],
+                                    score: (updatedParticipants[uid].score || 0) + cpPts
+                                };
+                            }
+                        });
+
+                        if (cTeamId !== 'ALL' && roomState.teams?.[cTeamId]) {
+                            roomState.teams[cTeamId].points = (roomState.teams[cTeamId].points || 0) + cpPts;
                         }
-                    });
-
-                    // チーム戦の場合はチームポイントにも加算
-                    const cTeamId = roomState.challengerTeamId || 'ALL';
-                    if (cTeamId !== 'ALL' && roomState.teams?.[cTeamId]) {
-                        roomState.teams[cTeamId].points = (roomState.teams[cTeamId].points || 0) + cpPts;
                     }
-
-                    showToast(`⭐ ${nextCleared.length}問正解！途中点として +${cpPts}pt 加算されました！`, "success");
                 }
-                // ==========================================
 
                 const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
 
@@ -3334,8 +3332,27 @@ async function handleJudgeCorrect() {
                 if (!roomState || roomState.status !== 'playing') return;
 
                 if (isAllCleared) {
-                    // ステージクリア時のポイント加算
-                    const clPts = typeof roomState.clearPoints === 'number' ? roomState.clearPoints : (roomState.problemPoints || 100);
+                    // ==========================================
+                    // ★ ステージクリア時のポイント加算（仕様変更反映）
+                    // ==========================================
+                    let clPts = 0;
+                    if (!roomState.checkpointEnabled) {
+                        // 途中点がOFF：従来の「獲得ポイント」を使用
+                        clPts = typeof roomState.problemPoints === 'number' ? roomState.problemPoints : 100;
+                    } else {
+                        // 途中点がON：クリア時ポイントから、これまでに獲得した途中点の合計を引いた残りを加算
+                        const baseClearPts = typeof roomState.clearPoints === 'number' ? roomState.clearPoints : 100;
+                        const interval = roomState.checkpointInterval || 3;
+                        const cpPts = roomState.checkpointPoints || 50;
+                        
+                        let totalCpEarned = 0;
+                        if (interval > 0) {
+                            const totalCpCount = Math.floor((target - 1) / interval);
+                            totalCpEarned = totalCpCount * cpPts;
+                        }
+                        clPts = Math.max(0, baseClearPts - totalCpEarned);
+                    }
+
                     activeOrder.forEach(uid => {
                         if (updatedParticipants[uid]) {
                             updatedParticipants[uid] = {
@@ -3354,7 +3371,6 @@ async function handleJudgeCorrect() {
                         clearVersion: nextClearVersion
                     };
 
-                    const cTeamId = roomState.challengerTeamId || 'ALL';
                     if (cTeamId !== 'ALL' && roomState.teams?.[cTeamId]) {
                         clearUpdates[`teams.${cTeamId}.points`] = (roomState.teams[cTeamId].points || 0) + clPts;
                     }
@@ -3381,7 +3397,6 @@ async function handleJudgeCorrect() {
                 isJudgingCorrectLock = false;
             }
         }
-
         async function handleJudgeWrong() {
             if (!currentRoomId || !roomState || roomState.status !== 'playing' || roomState.panelHighlightRed) return;
             const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
