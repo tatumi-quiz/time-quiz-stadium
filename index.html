@@ -3282,6 +3282,111 @@ const updatedParticipants = { ...(roomState.participants || {}) };
                     const midPts = Number(roomState.midpointPoints) || 50;
                     const currentClearedCount = nextCleared.length; // 今何問目か
 
+                    // 「何人正解ごと」の条件に達したか
+                    if (currentClearedCount > 0 && currentClearedCount % every === 0) {
+                        addedMidpoint = true;
+                        // 出場メンバー全員のスコアに途中点を加算
+                        activeOrder.forEach(uid => {
+                            if (updatedParticipants[uid]) {
+                                updatedParticipants[uid] = {
+                                    ...updatedParticipants[uid],
+                                    score: (updatedParticipants[uid].score || 0) + midPts
+                                };
+                            }
+                        });
+                    }
+                }
+                // ==========================================
+
+                const target = Number(roomState.targetCount) || 5;
+                const isAllCleared = nextCleared.length >= target;
+                const nextTurnIdx = currentTurnIdx + 1;
+                const nextClearVersion = (Number(roomState.clearVersion) || 1) + 1;
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
+
+                // データベースに送るデータ（updatePayload）を組み立て
+                const updatePayload = {
+                    clearedFlips: nextCleared,
+                    panelHighlightRed: true,
+                    submittedFlag: false,
+                    correctCountEvent: (Number(roomState.correctCountEvent) || 0) + 1,
+                    participants: updatedParticipants // スコアが更新された参加者データを反映
+                };
+
+                // チーム戦の場合はチームのポイントにも途中点を加算する
+                if (addedMidpoint && cTeamId !== 'ALL' && roomState.teams?.[cTeamId]) {
+                    const midPts = Number(roomState.midpointPoints) || 50;
+                    updatePayload[`teams.${cTeamId}.points`] = (roomState.teams[cTeamId].points || 0) + midPts;
+                }
+
+                await updateDoc(roomRef, updatePayload);
+
+                // 途中点が入ったときに画面に通知（トースト）を出す
+                if (addedMidpoint) {
+                    showToast(`✨ 途中点ボーナス！ +${roomState.midpointPoints}pt 獲得！`, "success");
+                }
+
+                await new Promise(resolve => setTimeout(resolve, 1000));
+
+                if (!roomState || roomState.status !== 'playing') return;
+
+                if (isAllCleared) {
+                    const pPts = typeof roomState.problemPoints === 'number' ? roomState.problemPoints : 100;
+                    const finalParticipants = { ...updatedParticipants };
+                    activeOrder.forEach(uid => {
+                        if (finalParticipants[uid]) {
+                            finalParticipants[uid] = {
+                                ...finalParticipants[uid],
+                                score: (finalParticipants[uid].score || 0) + pPts
+                            };
+                        }
+                    });
+
+                    const clearUpdates = {
+                        clearedFlips: nextCleared,
+                        status: 'cleared',
+                        submittedFlag: false,
+                        panelHighlightRed: false,
+                        participants: finalParticipants,
+                        clearVersion: nextClearVersion
+                    };
+
+                    if (cTeamId !== 'ALL' && roomState.teams?.[cTeamId]) {
+                        clearUpdates[`teams.${cTeamId}.points`] = (roomState.teams[cTeamId].points || 0) + pPts;
+                    }
+
+                    await updateDoc(roomRef, clearUpdates);
+                } else {
+                    await updateDoc(roomRef, {
+                        status: 'playing',
+                        turnIndex: nextTurnIdx,
+                        submittedFlag: false,
+                        panelHighlightRed: false,
+                        clearVersion: nextClearVersion
+                    });
+                    triggerBotAutoDrawIfNeeded(nextTurnIdx, activeOrder, roomState.participants);
+                }
+            } catch (err) {
+                console.error("handleJudgeCorrect error:", err);
+                showToast("⚠️ 正解処理中にエラーが発生しました。もう一度お試しください。", "error");
+                try {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
+                    await updateDoc(roomRef, { panelHighlightRed: false });
+                } catch (e) {}
+            } finally {
+                isJudgingCorrectLock = false;
+            }
+        }
+```[cite: 3]
+const updatedParticipants = { ...(roomState.participants || {}) };
+                const cTeamId = roomState.challengerTeamId || 'ALL';
+                let addedMidpoint = false;
+
+                if (roomState.midpointEnabled) {
+                    const every = Number(roomState.midpointEvery) || 2;
+                    const midPts = Number(roomState.midpointPoints) || 50;
+                    const currentClearedCount = nextCleared.length; // 今何問目か
+
                     // 「何人正解ごと」の条件に達したか（例: 2人目、4人目...）
                     if (currentClearedCount > 0 && currentClearedCount % every === 0) {
                         addedMidpoint = true;
