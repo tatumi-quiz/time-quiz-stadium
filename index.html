@@ -3241,7 +3241,6 @@ const midpointEnabled = document.getElementById('cfg-midpoint-enabled').checked;
             tCtx.drawImage(liveCanvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
             return thumbCanvas.toDataURL('image/jpeg', 0.65);
         }
-
 async function handleJudgeCorrect() {
             if (isJudgingCorrectLock) return;
             if (!currentRoomId || !roomState || roomState.status !== 'playing' || roomState.panelHighlightRed) return;
@@ -3284,12 +3283,10 @@ async function handleJudgeCorrect() {
                 if (roomState.midpointEnabled) {
                     const every = Number(roomState.midpointEvery) || 2;
                     const midPts = Number(roomState.midpointPoints) || 50;
-                    const currentClearedCount = nextCleared.length; // 今何問目か
+                    const currentClearedCount = nextCleared.length;
 
-                    // 「何人正解ごと」の条件に達したか
                     if (currentClearedCount > 0 && currentClearedCount % every === 0) {
                         addedMidpoint = true;
-                        // 出場メンバー全員のスコアに途中点を加算
                         activeOrder.forEach(uid => {
                             if (updatedParticipants[uid]) {
                                 updatedParticipants[uid] = {
@@ -3308,16 +3305,14 @@ async function handleJudgeCorrect() {
                 const nextClearVersion = (Number(roomState.clearVersion) || 1) + 1;
                 const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
 
-                // データベースに送るデータ（updatePayload）を組み立て
                 const updatePayload = {
                     clearedFlips: nextCleared,
                     panelHighlightRed: true,
                     submittedFlag: false,
                     correctCountEvent: (Number(roomState.correctCountEvent) || 0) + 1,
-                    participants: updatedParticipants // スコアが更新された参加者データを反映
+                    participants: updatedParticipants
                 };
 
-                // チーム戦の場合はチームのポイントにも途中点を加算する
                 if (addedMidpoint && cTeamId !== 'ALL' && roomState.teams?.[cTeamId]) {
                     const midPts = Number(roomState.midpointPoints) || 50;
                     updatePayload[`teams.${cTeamId}.points`] = (roomState.teams[cTeamId].points || 0) + midPts;
@@ -3325,7 +3320,6 @@ async function handleJudgeCorrect() {
 
                 await updateDoc(roomRef, updatePayload);
 
-                // 途中点が入ったときに画面に通知（トースト）を出す
                 if (addedMidpoint) {
                     showToast(`✨ 途中点ボーナス！ +${roomState.midpointPoints}pt 獲得！`, "success");
                 }
