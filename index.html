@@ -17,6 +17,24 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+/* 解答パネルシャッター機能のスタイル */
+        .shutter-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 30;
+            transition: transform 0.6s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.4s ease;
+            transform-origin: bottom;
+        }
+        .shutter-open {
+            transform: translateY(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
         :root {
             --r-red: #ef4444;
             --r-orange: #f97316;
@@ -281,6 +299,16 @@
             <div id="fs-canvas-wrapper" class="relative overflow-hidden">
                 <div id="fs-canvas-container" class="relative aspect-[16/9] rounded-lg sm:rounded-xl overflow-hidden border-2 sm:border-[3px] border-cyan-500 bg-[#1f48ff] shadow-xl flex items-center justify-center transition-colors duration-200">
                     <canvas id="fs-live-canvas" class="relay-canvas w-full h-full block object-contain"></canvas>
+<div id="fs-canvas-container" class="relative aspect-[16/9] rounded-lg sm:rounded-xl overflow-hidden border-2 sm:border-[3px] border-cyan-500 bg-[#1f48ff] shadow-xl flex items-center justify-center transition-colors duration-200">
+                    
+                    <!-- ★ここにシャッターを追加（全画面用） -->
+                    <div id="fs-canvas-shutter" class="shutter-overlay">
+                        <div id="fs-shutter-icon" class="text-4xl sm:text-6xl mb-2 text-cyan-400">?</div>
+                        <div id="fs-shutter-text" class="text-white font-black text-sm sm:text-xl tracking-wider">待機中</div>
+                    </div>
+
+                    <canvas id="fs-live-canvas" class="relay-canvas w-full h-full block object-contain"></canvas>
+                    <!-- (以下略) -->
 
                     <!-- パネル内左上：正解一覧ボタンだけを配置（四角形・一回りコンパクト） -->
                     <div class="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 z-20 flex items-center gap-1.5">
@@ -753,6 +781,16 @@
 
                     <div id="canvas-frame" class="canvas-container-box relative w-full max-w-2xl mx-auto aspect-[16/9] max-h-[55vh] rounded-2xl overflow-hidden border-4 border-blue-500 bg-[#1f48ff] shadow-lg flex items-center justify-center transition-colors duration-200">
                         <canvas id="relay-live-canvas" class="relay-canvas w-full h-full block object-contain"></canvas>
+<div id="canvas-frame" class="canvas-container-box relative w-full max-w-2xl mx-auto aspect-[16/9] max-h-[55vh] rounded-2xl overflow-hidden border-4 border-blue-500 bg-[#1f48ff] shadow-lg flex items-center justify-center transition-colors duration-200">
+                        
+                        <!-- ★ここにシャッターを追加（通常画面用） -->
+                        <div id="canvas-shutter" class="shutter-overlay">
+                            <div id="shutter-icon" class="text-4xl sm:text-6xl mb-2 text-cyan-400">?</div>
+                            <div id="shutter-text" class="text-white font-black text-sm sm:text-xl tracking-wider">待機中</div>
+                        </div>
+
+                        <canvas id="relay-live-canvas" class="relay-canvas w-full h-full block object-contain"></canvas>
+                        <!-- (以下略) -->
 
                         <div id="canvas-readonly-badge" class="hidden absolute top-2.5 left-2.5 bg-white/95 text-blue-600 border-2 border-blue-400 text-xs font-black px-3 py-1 rounded-full pointer-events-none flex items-center gap-1.5 shadow">
                             <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span> ライブ中継中
@@ -945,6 +983,7 @@
         let currentRoomId = null;
         let myNickname = '';
         let selectedLobbyRole = 'answerer';
+let lastStrokeTime = 0; // 最後に線を書いた時刻を記録用
 
         let roomUnsubscribe = null;
         let strokesUnsubscribe = null;
@@ -2181,6 +2220,69 @@ checkpointEnabled: false,
                     }
                 }
             }
+// ==========================================
+            // ★ 解答パネルシャッター機能の開閉制御
+            // ==========================================
+            const me = data.participants?.[currentUser.uid];
+            const myRole = me ? me.role : 'spectator';
+            const isHost = (myRole === 'host');
+
+            const shutterEl = document.getElementById('canvas-shutter');
+            const fsShutterEl = document.getElementById('fs-canvas-shutter');
+            const iconEl = document.getElementById('shutter-icon');
+            const textEl = document.getElementById('shutter-text');
+            const fsIconEl = document.getElementById('fs-shutter-icon');
+            const fsTextEl = document.getElementById('fs-shutter-text');
+
+            if (shutterEl && fsShutterEl) {
+                // 司会者は常に見える（シャッターを開いた状態にする）
+                if (isHost) {
+                    shutterEl.classList.add('shutter-open');
+                    fsShutterEl.classList.add('shutter-open');
+                } else {
+                    let sText = '';
+                    let sIcon = '';
+                    let isOpen = false;
+
+                    if (data.status !== 'playing') {
+                        // 1. ゲームスタート前
+                        sIcon = '🏟️';
+                        sText = 'QUIZ STADIUM';
+                        isOpen = false;
+                    } else if (data.submittedFlag || data.panelHighlightRed) {
+                        // 4. 解答完了ボタンが押された、または司会者が判定したとき（シャッターを開く）
+                        isOpen = true;
+                    } else {
+                        // 2 & 3. ゲーム中（書いていない時は「？」、書き始め〜書き終わり1秒以内は「鉛筆」）
+                        const now = Date.now();
+                        const isWriting = (now - lastStrokeTime < 1000); // 1秒以内に描画動作があったか
+                        
+                        if (isWriting) {
+                            sIcon = '✏️';
+                            sText = '執筆中...';
+                            isOpen = false;
+                        } else {
+                            sIcon = '？';
+                            sText = '思考中...';
+                            isOpen = false;
+                        }
+                    }
+
+                    // シャッターの開閉クラスを反映
+                    if (isOpen) {
+                        shutterEl.classList.add('shutter-open');
+                        fsShutterEl.classList.add('shutter-open');
+                    } else {
+                        shutterEl.classList.remove('shutter-open');
+                        fsShutterEl.classList.remove('shutter-open');
+                        if (iconEl) iconEl.textContent = sIcon;
+                        if (textEl) textEl.textContent = sText;
+                        if (fsIconEl) fsIconEl.textContent = sIcon;
+                        if (fsTextEl) fsTextEl.textContent = sText;
+                    }
+                }
+            }
+        }
 
             const roleColors = {
                 answerer: 'bg-red-500 text-white',
@@ -3668,6 +3770,7 @@ async function handleJudgeCorrect() {
             e.preventDefault();
             drawingNow = true;
             activeSourceCanvas = targetCanvas;
+lastStrokeTime = Date.now(); // ★ ここに「今書いた！」という時刻を記録する処理を追加
             const pt = getPointForCanvas(e, targetCanvas);
             strokeBuffer = [pt];
 
@@ -3685,6 +3788,7 @@ async function handleJudgeCorrect() {
             if (!drawingNow || !activeSourceCanvas || !isMyActiveTurn()) return;
             e.preventDefault();
             const pt = getPointForCanvas(e, activeSourceCanvas);
+lastStrokeTime = Date.now(); // ★ ここに「今書いた！」という時刻を記録する処理を追加
             const prev = strokeBuffer[strokeBuffer.length - 1];
             if (Math.hypot(pt.x - prev.x, pt.y - prev.y) < 3) return;
 
