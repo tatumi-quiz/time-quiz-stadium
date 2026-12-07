@@ -109,13 +109,6 @@
         .animate-cutin {
             animation: cutinSlide 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-@keyframes shutterSlideUp {
-          0% { transform: translateY(0); }
-          100% { transform: translateY(-100%); }
-      }
-      .animate-shutter-open {
-          animation: shutterSlideUp 0.5s cubic-bezier(0.77, 0, 0.175, 1) forwards;
-      }
 
         /* 全画面表示レイアウト：スマホ・PCともに16:9比率のまま画面の隅まで最大限に広げる */
         #fs-main-container {
@@ -357,14 +350,6 @@
                             <p class="text-xs sm:text-sm font-extrabold text-slate-600 mt-1">制限時間終了！</p>
                         </div>
                     </div>
-<div id="fs-panel-shutter-overlay" class="absolute inset-0 z-30 bg-slate-900 flex flex-col items-center justify-center transition-transform duration-500 transform translate-y-0 hidden">
-                          <div class="text-center p-4">
-                              <div id="fs-shutter-icon-display" class="text-5xl sm:text-7xl mb-2">✏️</div>
-                              <div id="fs-shutter-text-display" class="font-black text-xl sm:text-3xl text-white tracking-wider">読み込み中...</div>
-                          </div>
-                      </div>
-                  </div>
-              </div>
                 </div>
             </div>
         </div>
@@ -602,14 +587,6 @@
                                 <input type="number" id="cfg-target-count" value="6" min="1" max="50"
                                     class="w-full px-2 py-1.5 rounded-lg bg-green-50 border-2 border-green-400 text-green-700 font-black text-sm text-center">
                             </div>
-<div class="bg-cyan-50 border-2 border-cyan-300 rounded-xl p-2.5 mt-2 space-y-2">
-              <div class="flex items-center justify-between">
-                  <label class="block font-black text-cyan-700 flex items-center gap-1 cursor-pointer">
-                      <input type="checkbox" id="cfg-shutter-enabled" class="w-4 h-4 accent-cyan-600 rounded" checked>
-                      <span>解答パネルシャッター機能を使う（ON/OFF）</span>
-                  </label>
-              </div>
-          </div>
                             <div>
                                 <label class="block font-black text-orange-600 mb-1">制限時間 (秒)</label>
                                 <div class="flex gap-1">
@@ -796,13 +773,6 @@
                                 <p class="text-[11px] sm:text-xs text-slate-600 font-bold">司会者が「⭕ 正解」か「❌ 不正解」を判定します</p>
                             </div>
                         </div>
-<div id="panel-shutter-overlay" class="absolute inset-0 z-30 bg-slate-900 flex flex-col items-center justify-center transition-transform duration-500 transform translate-y-0 hidden">
-                          <div class="text-center p-4">
-                              <div id="shutter-icon-display" class="text-5xl sm:text-7xl mb-2">✏️</div>
-                              <div id="shutter-text-display" class="font-black text-xl sm:text-3xl text-white tracking-wider">読み込み中...</div>
-                          </div>
-                      </div>
-                  </div>
                     </div>
 
                     <!-- 解答者用ツール -->
@@ -1931,7 +1901,6 @@
                     roomId: roomId,
                     status: 'waiting',
                     questionText: '日本の都道府県で「山」がつく県をすべて答えよ！',
-shutterEnabled: true,
                     targetCount: 6,
                     timeLimit: 60,
                     problemPoints: 100,
@@ -3203,7 +3172,6 @@ checkpointEnabled: false,
             }
 
             const qText = document.getElementById('cfg-question').value.trim() || "答えが複数ある問題に挑戦！";
-const shutterEnabled = document.getElementById('cfg-shutter-enabled').checked;
             const targetCount = Math.max(1, parseInt(document.getElementById('cfg-target-count').value, 10) || 5);
             const timeLimit = Math.max(10, parseInt(document.getElementById('cfg-time-limit').value, 10) || 60);
             const problemPoints = Math.max(0, parseInt(document.getElementById('cfg-problem-points').value, 10) || 0);
@@ -3216,7 +3184,6 @@ const checkpointEnabled = document.getElementById('cfg-checkpoint-enabled').chec
             const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
             await updateDoc(roomRef, {
                 status: 'playing',
-shutterEnabled: shutterEnabled,
                 questionText: qText,
                 targetCount: targetCount,
                 timeLimit: timeLimit,
@@ -3701,9 +3668,6 @@ async function handleJudgeCorrect() {
             e.preventDefault();
             drawingNow = true;
             activeSourceCanvas = targetCanvas;
-
-window._isUserDrawingNow = true;
-if (window._strokeTimeout) clearTimeout(window._strokeTimeout);
             const pt = getPointForCanvas(e, targetCanvas);
             strokeBuffer = [pt];
 
@@ -3739,11 +3703,6 @@ if (window._strokeTimeout) clearTimeout(window._strokeTimeout);
             if (!drawingNow) return;
             drawingNow = false;
             activeSourceCanvas = null;
-window._strokeTimeout = setTimeout(() => {
-              window._isUserDrawingNow = false;
-          }, 1000);
-
-          if (strokeBuffer.length === 0 || !currentRoomId || !roomState) return;
             if (strokeBuffer.length === 0 || !currentRoomId || !roomState) return;
 
             const payload = {
@@ -4050,32 +4009,6 @@ window._strokeTimeout = setTimeout(() => {
                     </li>
                 `;
             }).join('') || '<li class="text-slate-400 italic px-1">なし</li>';
-        }
-function updateShutterUI(show, icon, text) {
-            const shutters = [
-                { box: document.getElementById('panel-shutter-overlay'), icon: document.getElementById('shutter-icon-display'), txt: document.getElementById('shutter-text-display') },
-                { box: document.getElementById('fs-panel-shutter-overlay'), icon: document.getElementById('fs-shutter-icon-display'), txt: document.getElementById('fs-shutter-text-display') }
-            ];
-
-            shutters.forEach(s => {
-                if (!s.box) return;
-                if (show) {
-                    s.box.classList.remove('hidden', 'animate-shutter-open');
-                    s.box.style.transform = 'translateY(0)';
-                    if (s.icon) s.icon.textContent = icon;
-                    if (s.txt) s.txt.textContent = text;
-                } else {
-                    if (!s.box.classList.contains('hidden') && s.box.style.transform !== 'translateY(-100%)') {
-                        s.box.classList.add('animate-shutter-open');
-                        setTimeout(() => {
-                            s.box.classList.add('hidden');
-                            s.box.classList.remove('animate-shutter-open');
-                        }, 500);
-                    } else if (s.box.style.transform === 'translateY(-100%)' && !s.box.classList.contains('animate-shutter-open')) {
-                        s.box.classList.add('hidden');
-                    }
-                }
-            });
         }
     </script>
 </body>
