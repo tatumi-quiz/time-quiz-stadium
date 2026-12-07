@@ -2306,32 +2306,6 @@ checkpointEnabled: false,
             } else {
                 refBar.classList.add('hidden');
             }
-const isShutterOn = data.shutterEnabled !== false;
-         const isMyTurn = (data.status === 'playing' && activeUid === currentUser.uid && myRole === 'answerer');
-         const isHost = (myRole === 'host');
-         const isSubmitted = Boolean(data.submittedFlag);
-
-         let showShutter = false;
-         let iconText = '✏️';
-         let mainText = '';
-
-         if (isShutterOn) {
-             if (data.status === 'waiting') {
-                 showShutter = true;
-                 iconText = '🏟️';
-                 mainText = 'QUIZ STADIUM';
-             } else if (data.status === 'playing' && !isHost && !isSubmitted) {
-                 showShutter = true;
-                 if (window._isUserDrawingNow) {
-                     iconText = '✏️';
-                     mainText = '執筆中...';
-                 } else {
-                     iconText = '❓';
-                     mainText = '思案中...';
-                 }
-             }
-         }
-         updateShutterUI(showShutter, iconText, mainText);
 
             const resBanner = document.getElementById('result-banner');
             if (data.status === 'cleared') {
