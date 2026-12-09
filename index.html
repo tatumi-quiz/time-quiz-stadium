@@ -3685,6 +3685,7 @@ async function handleJudgeCorrect() {
 
             const enabled = data?.shutterEnabled !== false;
             const isHost = myRole === 'host';
+const isMyTurnDrawing = isMyActiveTurn();
             const isSubmitted = Boolean(data?.submittedFlag);
             const isPlaying = data?.status === 'playing';
             const isRedHighlight = Boolean(data?.panelHighlightRed);
