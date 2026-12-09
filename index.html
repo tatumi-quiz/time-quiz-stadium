@@ -147,6 +147,16 @@
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+/* 解答パネルシャッター用スタイル */
+        .answer-shutter-flip {
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+            transform: translateY(0%);
+            will-change: transform;
+        }
+        .answer-shutter-flip.shutter-open {
+            transform: translateY(-102%);
+            pointer-events: none;
+        }
     </style>
 </head>
 <body id="app-body" class="flex flex-col items-center p-2 sm:p-4">
@@ -332,6 +342,15 @@
                             <i class="fa-regular fa-image"></i><span>問題画像</span>
                             <span id="fs-spec-image-new-badge" class="hidden absolute -top-1.5 -right-1 bg-red-500 text-white text-[7px] font-black px-1 rounded-sm animate-bounce">NEW</span>
                         </button>
+                    </div>
+
+<!-- 全画面表示用：解答パネルシャッター -->
+                    <div id="fs-shutter-overlay" class="answer-shutter-flip shutter-open hidden absolute inset-0 z-[15] bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 flex flex-col items-center justify-center p-4 text-center select-none pointer-events-none shadow-2xl border-b-4 border-yellow-300">
+                        <div id="fs-shutter-content" class="flex flex-col items-center justify-center animate-pop">
+                            <div class="font-led font-black text-white text-4xl sm:text-6xl tracking-wider drop-shadow-[0_4px_0_rgba(15,23,42,0.5)]">
+                                QUIZ STADIUM
+                            </div>
+                        </div>
                     </div>
 
                     <!-- 解答完了ボタン押下時オーバーレイ：画面下部に配置 -->
@@ -636,6 +655,15 @@
                                 </div>
                             </div>
                         </div>
+<div class="bg-pink-50 border-2 border-pink-300 rounded-xl p-2.5 mt-2 flex items-center justify-between">
+                            <label class="font-black text-pink-700 flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" id="cfg-shutter-enabled" checked class="w-4 h-4 accent-pink-600 rounded">
+                                <span>解答パネルシャッター機能を使う（ON/OFF・司会者以外非表示）</span>
+                            </label>
+                            <span class="text-[10px] font-black text-pink-600 bg-white px-2 py-0.5 rounded border border-pink-200">
+                                完了で上へオープン
+                            </span>
+                        </div>
                     </div>
 
                     <!-- タブ2：挑戦チーム選択＆チーム内参加メンバー選抜 -->
@@ -763,6 +791,14 @@
                             <i id="panel-timer-icon" class="fa-solid fa-stopwatch text-blue-500 text-xs"></i>
                             <span id="panel-timer-val" class="font-led font-black text-lg sm:text-xl text-blue-500 tabular-nums leading-none">--</span>
                             <span class="text-[9px] font-black text-slate-500">SEC</span>
+                        </div>
+<!-- 通常画面用：解答パネルシャッター -->
+                        <div id="panel-shutter-overlay" class="answer-shutter-flip shutter-open hidden absolute inset-0 z-[15] bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 flex flex-col items-center justify-center p-4 text-center select-none pointer-events-none shadow-2xl border-b-4 border-yellow-300">
+                            <div id="panel-shutter-content" class="flex flex-col items-center justify-center animate-pop">
+                                <div class="font-led font-black text-white text-3xl sm:text-5xl tracking-wider drop-shadow-[0_4px_0_rgba(15,23,42,0.5)]">
+                                    QUIZ STADIUM
+                                </div>
+                            </div>
                         </div>
 
                         <div id="submitted-waiting-overlay" class="hidden absolute inset-0 bg-slate-900/35 backdrop-blur-[1px] flex flex-col items-center justify-end p-3 pb-5 text-center pointer-events-none">
@@ -1909,6 +1945,7 @@ checkpointEnabled: false,
                     checkpointInterval: 3,
                     checkpointPoints: 50,
                     clearPoints: 100,
+shutterEnabled: true,
                     challengerTeamId: 'ALL',
                     selectedParticipantUids: initialOrder,
                     teams: {},
@@ -2364,6 +2401,21 @@ checkpointEnabled: false,
             renderTeamsSection(data);
             renderClearedFlips(data);
             renderSideLists(data, activeOrder, activeUid);
+
+const shutterChk = document.getElementById('cfg-shutter-enabled');
+            if (shutterChk && document.activeElement !== shutterChk) {
+                shutterChk.checked = data.shutterEnabled !== false;
+            }
+            updateShutterOverlays(data, myRole);
+        }
+
+        const shutterCfgEl = document.getElementById('cfg-shutter-enabled');
+        if (shutterCfgEl) {
+            shutterCfgEl.addEventListener('change', async (e) => {
+                if (!currentRoomId || !roomState) return;
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'stadium_rainbow_rooms', currentRoomId);
+                await updateDoc(roomRef, { shutterEnabled: e.target.checked });
+            });
         }
 
         function getEffectiveRelayOrder(data) {
@@ -3193,6 +3245,7 @@ checkpointEnabled: checkpointEnabled,
                 checkpointInterval: checkpointInterval,
                 checkpointPoints: checkpointPoints,
                 clearPoints: clearPoints,
+shutterEnabled: document.getElementById('cfg-shutter-enabled') ? document.getElementById('cfg-shutter-enabled').checked : true,
                 endTime: Date.now() + timeLimit * 1000,
                 turnIndex: 0,
                 submittedFlag: false,
@@ -3561,6 +3614,109 @@ async function handleJudgeCorrect() {
         let strokeBuffer = [];
         let strokeSyncTimer = null;
 
+// 解答パネルシャッター状態管理
+        let isCurrentlyWriting = false;
+        let writingReleaseTimer = null;
+        let lastShutterModeKey = '';
+
+        function markWritingActivity() {
+            if (writingReleaseTimer) {
+                clearTimeout(writingReleaseTimer);
+                writingReleaseTimer = null;
+            }
+            if (!isCurrentlyWriting) {
+                isCurrentlyWriting = true;
+                if (roomState) {
+                    const me = roomState.participants?.[currentUser?.uid];
+                    updateShutterOverlays(roomState, me?.role || 'spectator');
+                }
+            }
+        }
+
+        function scheduleWritingReleaseAfter1Sec() {
+            if (writingReleaseTimer) {
+                clearTimeout(writingReleaseTimer);
+            }
+            writingReleaseTimer = setTimeout(() => {
+                isCurrentlyWriting = false;
+                writingReleaseTimer = null;
+                if (roomState) {
+                    const me = roomState.participants?.[currentUser?.uid];
+                    updateShutterOverlays(roomState, me?.role || 'spectator');
+                }
+            }, 1000);
+        }
+
+        function renderShutterFlipContent(mode) {
+            const contents = [
+                document.getElementById('panel-shutter-content'),
+                document.getElementById('fs-shutter-content')
+            ];
+            contents.forEach(el => {
+                if (!el) return;
+                if (mode === 'stadium') {
+                    el.innerHTML = `
+                        <div class="font-led font-black text-white text-3xl sm:text-6xl tracking-wider drop-shadow-[0_4px_0_rgba(15,23,42,0.55)]">
+                            QUIZ STADIUM
+                        </div>
+                    `;
+                } else if (mode === 'pencil') {
+                    el.innerHTML = `
+                        <div class="w-20 h-20 sm:w-28 sm:h-28 rounded-3xl bg-yellow-400 border-4 border-white shadow-2xl flex items-center justify-center text-slate-900 text-4xl sm:text-6xl animate-bounce">
+                            <i class="fa-solid fa-pencil"></i>
+                        </div>
+                    `;
+                } else {
+                    el.innerHTML = `
+                        <div class="font-led font-black text-yellow-300 text-6xl sm:text-8xl leading-none drop-shadow-[0_5px_0_rgba(15,23,42,0.6)]">
+                            ?
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        function updateShutterOverlays(data, myRole) {
+            const overlays = [
+                document.getElementById('panel-shutter-overlay'),
+                document.getElementById('fs-shutter-overlay')
+            ];
+            if (!overlays[0] && !overlays[1]) return;
+
+            const enabled = data?.shutterEnabled !== false;
+            const isHost = myRole === 'host';
+            const isSubmitted = Boolean(data?.submittedFlag);
+            const isPlaying = data?.status === 'playing';
+            const isRedHighlight = Boolean(data?.panelHighlightRed);
+
+            const shouldOpenShutter = !enabled || isHost || isSubmitted || isRedHighlight;
+
+            let flipMode = 'question';
+            if (!isPlaying) {
+                flipMode = 'stadium';
+            } else if (isCurrentlyWriting) {
+                flipMode = 'pencil';
+            } else {
+                flipMode = 'question';
+            }
+
+            const modeKey = `${shouldOpenShutter ? 'OPEN' : 'CLOSE'}_${flipMode}`;
+            if (modeKey !== lastShutterModeKey) {
+                lastShutterModeKey = modeKey;
+                renderShutterFlipContent(flipMode);
+            }
+
+            overlays.forEach(ov => {
+                if (!ov) return;
+                ov.classList.remove('hidden');
+                if (shouldOpenShutter) {
+                    ov.classList.add('shutter-open');
+                } else {
+                    ov.classList.remove('shutter-open');
+                }
+            });
+        }
+
         function initCanvases() {
             [liveCanvas, fsCanvas].forEach(c => {
                 c.width = V_WIDTH;
@@ -3668,6 +3824,7 @@ async function handleJudgeCorrect() {
             e.preventDefault();
             drawingNow = true;
             activeSourceCanvas = targetCanvas;
+markWritingActivity();
             const pt = getPointForCanvas(e, targetCanvas);
             strokeBuffer = [pt];
 
@@ -3689,6 +3846,7 @@ async function handleJudgeCorrect() {
             if (Math.hypot(pt.x - prev.x, pt.y - prev.y) < 3) return;
 
             strokeBuffer.push(pt);
+markWritingActivity();
             [liveCtx, fsCtx].forEach(ctx => {
                 ctx.beginPath();
                 ctx.strokeStyle = activeColor;
@@ -3702,6 +3860,7 @@ async function handleJudgeCorrect() {
         async function endStrokeOnCanvas() {
             if (!drawingNow) return;
             drawingNow = false;
+scheduleWritingReleaseAfter1Sec();
             activeSourceCanvas = null;
             if (strokeBuffer.length === 0 || !currentRoomId || !roomState) return;
 
